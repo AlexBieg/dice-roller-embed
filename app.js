@@ -1,0 +1,524 @@
+import { parse, keptFlags } from './dice.js';
+import DiceBox from './vendor/dice-box.es.min.js';
+
+const form = document.getElementById('roll-form');
+const input = document.getElementById('notation');
+const errorEl = document.getElementById('error');
+const resultEl = document.getElementById('result');
+const equationEl = document.getElementById('equation');
+const historySection = document.getElementById('history-section');
+const historyList = document.getElementById('history');
+const saveButton = document.getElementById('save-button');
+const savedSection = document.getElementById('quick-rolls');
+const savedList = document.getElementById('saved-list');
+
+const HISTORY_LIMIT = 8;
+
+// --- 3D dice box -----------------------------------------------------------
+
+// Dice Box renders on a fixed full-screen canvas behind the UI. It only
+// understands single dice-group notations ("2d20"), no expressions, so we
+// feed it one group at a time and combine the results ourselves.
+//
+// `origin` must be an absolute URL to the page's directory: dice-box builds
+// every asset URL (themes, meshes, ammo wasm) as `${origin}${assetPath}...`,
+// including inside its physics web worker, where relative paths would not
+// resolve. On a GitHub Pages project site this also injects the repo subpath
+// that location.origin alone would miss.
+const PAGE_DIR = new URL('.', location.href).href;
+const box = new DiceBox('#dice-box', {
+  origin: PAGE_DIR,
+  assetPath: 'vendor/assets/dice-box/',
+  themeColor: '#e05d43',
+  scale: diceScaleForViewport(),
+});
+let boxReady = null; // Promise resolved once Dice Box finished init
+function ensureBoxReady() {
+  if (!boxReady) boxReady = box.init().then(() => {
+    // Keep dice readable when the viewport (e.g. a Notion embed iframe)
+    // resizes after init.
+    applyDiceScale();
+    return box;
+  });
+  return boxReady;
+}
+
+/**
+ * Pick a dice scale for the current viewport. Dice Box's own default (5)
+ * looks right on a full desktop window; in a small embed iframe the dice
+ * become too small to read the numbers, so scale them up as the viewport
+ * shrinks. Returns the raw scale value for Dice Box's `scale` config.
+ */
+function diceScaleForViewport() {
+  const h = window.innerHeight;
+  if (h >= 800) return 5;      // desktop window: library default
+  if (h >= 400) return 8;      // tablet / half-screen embed
+  return 12;                    // small Notion-style embed: big, readable dice
+}
+
+/**
+ * Shrink dice as the roll gets bigger so a pile of them still fits the
+ * viewport. Counts only the dice actually rolled (constants contribute
+ * none). Caps how far it can shrink so numbers stay readable.
+ * @param {number} diceCount total dice in the roll
+ * @returns {number} scale value for Dice Box's `scale` config
+ */
+function diceScaleForRoll(diceCount) {
+  const base = diceScaleForViewport();
+  if (diceCount <= 4) return base;
+  // Smooth falloff: 5 dice ~0.87x, 10 dice ~0.71x, 20 dice ~0.5x, floored at
+  // 40% of the viewport-appropriate size. 2/sqrt(n) is a halving per 4x dice.
+  return Math.max(base * 0.4, base * (2 / Math.sqrt(diceCount)));
+}
+
+function applyDiceScale(diceCount = 0) {
+  box.updateConfig({ scale: diceScaleForRoll(diceCount) });
+}
+
+window.addEventListener('resize', debounce(() => {
+  if (boxReady) applyDiceScale();
+}, 250));
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}
+
+// --- dice visibility ----------------------------------------------------------
+
+// Dice clear from the table as soon as the total is computed (and on any
+// interaction while settled), with a short dissolve animation. A roll in
+// flight is never cleared: removing mid-air dice would leave the results
+// promise unresolved.
+//
+// Crit outcomes pick a themed clear: nat 20 on any d20 flares gold and
+// burns out bright; nat 1 flashes red, shakes the app and gutters the
+// dice out in grayscale.
+const DICE_FADE_MS = 350;
+let rollInFlight = false;
+let diceVisible = false;
+let fadeGeneration = 0; // cancels stale fade timeouts when a new roll starts
+let lastOutcome = null; // 'nat20' | 'nat1' | null — set when the roll settles
+
+function diceCanvas() {
+  return document.querySelector('#dice-box .dice-box-canvas');
+}
+
+/** Restore the canvas instantly (no transition) for the next roll. */
+function resetCanvasStyle(canvas) {
+  canvas.style.transition = 'none';
+  canvas.style.opacity = '1';
+  canvas.style.filter = 'none';
+}
+
+/** Look at a settled roll and return 'nat20', 'nat1' or null. Only real
+ * d20s count — other die sizes don't crit. */
+function detectOutcome(expr, rolls) {
+  let i = 0;
+  for (const term of expr.terms) {
+    if (term.type !== 'dice') continue;
+    const { values, kept } = rolls[i++];
+    if (term.sides !== 20) continue;
+    for (let k = 0; k < values.length; k++) {
+      // With kh/kl, only kept dice decide crits: a dropped 20 is not a crit.
+      if (kept && !kept[k]) continue;
+      if (values[k] === 20) return 'nat20';
+      if (values[k] === 1) return 'nat1';
+    }
+  }
+  return null;
+}
+
+/**
+ * Kick off the crit presentation: overlay flash and (for nat 1) a shake.
+ * The themed dice clear is chosen in hideDice via lastOutcome.
+ */
+function playCritEffects(outcome) {
+  const fx = document.getElementById('fx');
+  if (outcome && fx) {
+    fx.className = 'fx';
+    void fx.offsetWidth; // restart the flash animation
+    fx.classList.add(outcome === 'nat20' ? 'flash-gold' : 'flash-red');
+  }
+  if (outcome === 'nat1') {
+    const app = document.querySelector('.app');
+    if (app) {
+      app.classList.remove('shake');
+      void app.offsetWidth;
+      app.classList.add('shake');
+    }
+  }
+}
+
+/** Clear the table now with a themed dissolve, unless a roll is settling. */
+function hideDice() {
+  if (!diceVisible || rollInFlight) return;
+  diceVisible = false;
+
+  const canvas = diceCanvas();
+  if (!canvas) {
+    box.clear();
+    return;
+  }
+
+  const gen = ++fadeGeneration;
+  // Themed dissolve filters per outcome.
+  let filter = 'brightness(1.8) blur(6px) saturate(1.5)'; // default burn-up
+  if (lastOutcome === 'nat20') filter = 'brightness(2.6) blur(8px) sepia(1) saturate(3) hue-rotate(-15deg)';
+  if (lastOutcome === 'nat1') filter = 'brightness(0.4) blur(5px) saturate(0)';
+
+  canvas.style.transition = `opacity ${DICE_FADE_MS}ms ease-in, filter ${DICE_FADE_MS}ms ease-in`;
+  canvas.style.opacity = '0';
+  canvas.style.filter = filter;
+
+  setTimeout(() => {
+    // A new roll may have started during the fade; it clears the table
+    // itself, so only finish this fade's clear if it is still current.
+    resetCanvasStyle(canvas);
+    if (gen === fadeGeneration && !rollInFlight) box.clear();
+  }, DICE_FADE_MS + 20);
+  lastOutcome = null;
+}
+
+// Any interaction with the page sweeps the table. A pending roll is exempt.
+for (const evt of ['pointerdown', 'keydown']) {
+  document.addEventListener(evt, () => {
+    hideDice();
+  });
+}
+
+/**
+ * Roll all dice groups of a parsed expression in the 3D box and wait for them
+ * to come to rest. Constants contribute no dice. Each group result contains
+ * per-die results: [{value, sides, ...}, ...].
+ * @param {{ terms: Array }} expr
+ * @returns {Promise<Array<{ sides:number, values:number[] }>>}
+ */
+function rollInBox(expr) {
+  const groups = expr.terms.filter((t) => t.type === 'dice');
+  if (groups.length === 0) return Promise.resolve([]);
+
+  return ensureBoxReady()
+    .then(() => {
+      // One add() call per dice term; add() keeps any dice already on the
+      // table, so all dice from one Roll click tumble together. Shrink the
+      // dice as the roll gets bigger so they all fit the viewport.
+      const diceCount = groups.reduce((n, t) => n + t.count, 0);
+      applyDiceScale(diceCount);
+      // Cancel any in-flight fade animation and restore the canvas before
+      // throwing new dice.
+      fadeGeneration++;
+      const canvas = diceCanvas();
+      if (canvas) resetCanvasStyle(canvas);
+      box.clear();
+      diceVisible = false;
+      rollInFlight = true;
+      return Promise.all(groups.map((term) => box.add(`${term.count}d${term.sides}`)));
+    })
+    .then((groupResults) => {
+      rollInFlight = false;
+      // groupResults: one array of per-die results per add() call
+      return groupResults.map((diceInGroup, idx) => {
+        const term = groups[idx];
+        const values = diceInGroup.map((d) => d.value);
+        return {
+          sides: term.sides,
+          values,
+          kept: keptFlags(values, term),
+        };
+      });
+    })
+    .catch((err) => {
+      // Never leave the flag stuck if something fails mid-roll.
+      rollInFlight = false;
+      throw err;
+    });
+}
+
+// --- saved rolls (quick access) ----------------------------------------------
+
+// Saved notations live in the URL (?s=1d4+2,2d20kh1) so they survive reloads
+// and can be shared/embedded. `d` still preloads the input; `s` holds the
+// saved list. Both persist via history.replaceState so Back isn't polluted.
+
+const SAVED_LIMIT = 12;
+
+function readSavedFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const s = params.get('s');
+  if (!s) return [];
+  return s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .filter((x, i, arr) => arr.indexOf(x) === i) // dedupe
+    .slice(0, SAVED_LIMIT);
+}
+
+function writeSavedToUrl(saved) {
+  const params = new URLSearchParams(location.search);
+  if (saved.length === 0) params.delete('s');
+  else params.set('s', saved.join(','));
+  const qs = params.toString();
+  const url = `${location.pathname}${qs ? '?' + qs : ''}${location.hash}`;
+  history.replaceState(null, '', url);
+}
+
+let savedRolls = readSavedFromUrl();
+
+function renderSaved() {
+  savedSection.hidden = savedRolls.length === 0;
+  savedList.textContent = '';
+  for (const notation of savedRolls) {
+    // Chip wrapper: the roll button and the remove button are siblings,
+    // since nesting interactive elements is invalid HTML.
+    const chip = document.createElement('div');
+    chip.className = 'saved-chip';
+
+    const roll = document.createElement('button');
+    roll.type = 'button';
+    roll.className = 'roll-label';
+    roll.title = `Roll ${notation}`;
+    roll.textContent = notation;
+    roll.addEventListener('click', () => {
+      input.value = notation;
+      doRoll(notation);
+    });
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.title = `Remove ${notation}`;
+    remove.setAttribute('aria-label', `Remove ${notation}`);
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      savedRolls = savedRolls.filter((n) => n !== notation);
+      writeSavedToUrl(savedRolls);
+      renderSaved();
+    });
+
+    chip.appendChild(roll);
+    chip.appendChild(remove);
+    savedList.appendChild(chip);
+  }
+  // Reserve space for the floating panel so it never covers the page:
+  // match the body's top padding to the panel's real rendered height.
+  document.body.style.paddingTop = savedRolls.length
+    ? `${savedSection.offsetHeight + 24}px`
+    : '';
+}
+
+saveButton.addEventListener('click', () => {
+  const notation = input.value.trim().replace(/\s+/g, '');
+  if (!notation) {
+    showError('Enter some dice notation to save, e.g. 1d4+2.');
+    input.focus();
+    return;
+  }
+  try {
+    parse(notation); // validate before saving
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  hideError();
+  if (savedRolls.includes(notation)) return; // already saved
+  if (savedRolls.length >= SAVED_LIMIT) {
+    showError(`You can save at most ${SAVED_LIMIT} quick rolls. Remove one first.`);
+    return;
+  }
+  savedRolls.push(notation);
+  writeSavedToUrl(savedRolls);
+  renderSaved();
+});
+
+// --- rolling ----------------------------------------------------------------
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  doRoll(input.value);
+});
+
+input.addEventListener('input', () => {
+  if (!errorEl.hidden) hideError();
+});
+
+/**
+ * Roll the given notation and update the UI.
+ * @param {string} notation
+ */
+function doRoll(notation) {
+  let expr;
+  try {
+    expr = parse(notation);
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  hideError();
+
+  rollInBox(expr)
+    .then((rolls) => {
+      const total = computeTotal(expr, rolls);
+      const outcome = detectOutcome(expr, rolls);
+      lastOutcome = outcome;
+      renderEquation(expr, rolls, total, outcome);
+      addHistory(notation.trim().replace(/\s+/g, ''), total);
+      playCritEffects(outcome);
+      // Dice are on the table; the equation is rendered — dissolve them.
+      diceVisible = true;
+      hideDice();
+    })
+    .catch((err) => showError(`Something went wrong: ${err.message || err}`));
+}
+
+/**
+ * Sum dice values and constants from the parsed expression. Dice groups in
+ * `rolls` appear in the same order as the dice terms in `expr`. Dice dropped
+ * by a keep modifier (kept flag false) do not count.
+ * @param {{ terms: Array }} expr
+ * @param {Array<{ values: number[], kept?: boolean[] }>} rolls
+ */
+function computeTotal(expr, rolls) {
+  let total = 0;
+  let i = 0;
+  for (const term of expr.terms) {
+    if (term.type === 'const') {
+      total += term.sign * term.value;
+    } else {
+      const group = rolls[i++];
+      group.values.forEach((v, k) => {
+        if (!group.kept || group.kept[k]) total += term.sign * v;
+      });
+    }
+  }
+  return total;
+}
+
+/**
+ * Render the roll as a flowing equation: dice chips with their signs, struck
+ * drops, and "= total" at the end. Wraps naturally at any width. A nat 20/1
+ * d20 gets a lingering pulse so the crit stands out after the dice are gone.
+ * @param {{ terms: Array }} expr parsed expression
+ * @param {Array<{ sides: number, values: number[], kept?: boolean[] }>} rolls
+ * @param {number} total
+ * @param {'nat20'|'nat1'|null} outcome
+ */
+function renderEquation(expr, rolls, total, outcome = null) {
+  resultEl.hidden = false;
+  equationEl.textContent = '';
+
+  const append = (node) => equationEl.appendChild(node);
+  const text = (s, cls) => {
+    if (cls) {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = s;
+      append(span);
+    } else {
+      append(document.createTextNode(s));
+    }
+  };
+
+  let diceIndex = 0;
+  let firstValue = true; // no operator before the very first value
+
+  expr.terms.forEach((term) => {
+    const termFirst = firstValue;
+    firstValue = false;
+
+    if (term.sign < 0 || !termFirst) {
+      text(term.sign < 0 ? '−' : '+', 'op');
+    }
+
+    if (term.type === 'const') {
+      text(String(term.value), 'const');
+      return;
+    }
+
+    const { sides, values, kept } = rolls[diceIndex++];
+    if (values.length > 1) text('(', 'op');
+    values.forEach((v, idx) => {
+      if (idx > 0) text(' ', 'op');
+      const die = document.createElement('span');
+      die.className = 'die';
+      if (kept && !kept[idx]) {
+        die.classList.add('dropped');
+      } else if (v === sides) {
+        die.classList.add('nat-max');
+      } else if (v === 1) {
+        die.classList.add('nat-min');
+      }
+      // The crit die keeps pulsing after the 3D dice are gone.
+      if (outcome && sides === 20 && v === (outcome === 'nat20' ? 20 : 1)) {
+        if (!kept || kept[idx]) die.classList.add('crit');
+      }
+      die.textContent = v;
+      append(die);
+    });
+    if (values.length > 1) text(`)d${sides}`, 'die-note');
+    else if (sides >= 2) text(`d${sides}`, 'die-note');
+  });
+
+  text('=', 'op');
+  const totalSpan = document.createElement('span');
+  totalSpan.className = 'total-value';
+  totalSpan.textContent = total;
+  append(totalSpan);
+
+  // Re-trigger the pop animation on the total.
+  void totalSpan.offsetWidth;
+  totalSpan.classList.add('pop');
+}
+
+/**
+ * Append a roll to the recent history list (newest first).
+ * @param {string} notation
+ * @param {number} total
+ */
+function addHistory(notation, total) {
+  historySection.hidden = false;
+  const li = document.createElement('li');
+  const nota = document.createElement('span');
+  nota.className = 'notation';
+  nota.textContent = notation;
+  const tot = document.createElement('span');
+  tot.className = 'total';
+  tot.textContent = total;
+  li.appendChild(nota);
+  li.appendChild(tot);
+  historyList.prepend(li);
+
+  while (historyList.children.length > HISTORY_LIMIT) {
+    historyList.removeChild(historyList.lastChild);
+  }
+}
+
+function showError(message) {
+  resultEl.hidden = true;
+  errorEl.textContent = message;
+  errorEl.hidden = false;
+}
+
+function hideError() {
+  errorEl.hidden = true;
+  errorEl.textContent = '';
+}
+
+// Support ?d=1d4+2 (Notion embeds pre-fill and roll) and ?notation= aliases.
+// With ?roll=1 (or ?auto=1) the roll happens immediately on load.
+const params = new URLSearchParams(location.search);
+const preset = params.get('d') || params.get('dice') || params.get('notation');
+if (preset) {
+  input.value = preset;
+  if (params.get('roll') !== '0') doRoll(preset);
+}
+
+// Quick-roll chips from ?s=1d4+2,2d20kh1 (also rendered as chips are saved).
+renderSaved();
+
+// Focus the input unless an embed pre-rolled (keeps the result the star).
+if (!preset) input.focus();

@@ -1,0 +1,48 @@
+# Dice Roller
+
+A tiny, dependency-free dice roller that understands simple dice notation like
+`1d4+2`, `2d6-1`, `d20`, and `1d8+1d4+3`.
+
+Deployed as a GitHub Pages site, so it's a plain static bundle: `index.html`,
+`style.css`, `app.js` (UI) and `dice.js` (parser, with unit tests in
+`test/dice.test.mjs`, runnable with `node --test test/dice.test.mjs`).
+
+3D tumbling dice are powered by [@3d-dice/dice-box](https://github.com/3d-dice/dice-box)
+(vendored in `vendor/` so the site has no CDN dependencies): dice tumble across
+the screen with physics and land on their rolled values, like D&D Beyond.
+
+## Notation
+
+- `NdM` — roll N M-sided dice, e.g. `3d6`
+- `dM` — one M-sided die, e.g. `d20`
+- `±K` — add or subtract a constant, e.g. `1d4+2`
+- `NdMkhX` — keep the highest X dice (advantage is `2d20kh1`)
+- `NdMklX` — keep the lowest X dice (disadvantage is `2d20kl1`)
+- Chain dice groups and constants: `2d20kh1+1d4+3`
+- Whitespace around operators is fine: `3 d6 - 1`; inside a term is not.
+
+Kept dice count toward the total; dropped ones are shown struck through in
+the breakdown.
+
+Limits: at most 100 dice of each kind, at most 1000 sides per die.
+
+## Embedding in Notion
+
+Use Notion's "Embed" block with the site URL, optionally with query params:
+
+```
+https://<user>.github.io/dice-roller/?d=1d4+2
+```
+
+- `?d=<notation>` (aliases: `dice`, `notation`) — pre-fills the notation and
+  rolls it immediately.
+- `?d=1d4+2&roll=0` — pre-fills the notation but does not roll on load, so the
+  first roll is a deliberate click.
+- `?s=1d4+2,2d20kh1,8d6` — restores the saved "quick roll" chips; the Save
+  button adds to this list and updates the URL, so a configured embed keeps
+  its quick rolls across reloads. Copy the URL out of the embed to share it.
+- Without params the app starts empty with the input focused.
+
+Note: Notion renders embeds in a frame; because each Notion page load creates a
+fresh embed, `?d=...` rolls fresh dice each time the page is opened — that's
+the intended behavior (an embedded `?d=1d4+2` block is itself a random roll).

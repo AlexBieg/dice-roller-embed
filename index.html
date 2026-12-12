@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dice Roller</title>
+  <meta name="description" content="A simple dice roller for tabletop games. Understands notation like 1d4+2.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="quick-rolls" class="quick-rolls" hidden>
+    <h2 class="quick-rolls-heading">Quick rolls</h2>
+    <div id="saved-list" class="saved-list"></div>
+  </div>
+
+  <main class="app">
+    <h1 class="app-title">🎲 Dice Roller</h1>
+
+    <form id="roll-form" class="roll-form" autocomplete="off">
+      <div class="input-row">
+        <input
+          id="notation"
+          class="notation-input"
+          type="text"
+          name="notation"
+          placeholder="e.g. 1d4+2"
+          aria-label="Dice notation"
+          spellcheck="false"
+          autofocus
+        >
+        <button type="button" id="save-button" class="save-button">Save</button>
+        <button type="submit" class="roll-button">Roll</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="result" class="result" hidden aria-live="polite">
+      <div id="equation" class="equation"></div>
+    </section>
+
+    <section id="history-section" class="history" hidden>
+      <h2 class="history-heading">Recent rolls</h2>
+      <ul id="history" class="history-list"></ul>
+    </section>
+  </main>
+
+  <div id="dice-box" class="dice-box"></div>
+  <div id="fx" class="fx" aria-hidden="true"></div>
+</body>
+</html>
