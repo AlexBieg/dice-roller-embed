@@ -146,6 +146,42 @@ test('wide classTable block gets all its tags', () => {
   assert.ok(html.includes('class="block classTable frame wide"'), html);
 });
 
+test('stat lines render as definition lists, not colons', () => {
+  const html = renderPage([
+    '**Armor Class** :: 12',
+    '**Hit Points**  :: 45(6d10 + 12)',
+    '**Speed**       :: 50ft.',
+  ].join('\n'));
+  assert.ok(html.includes('<dl>'), html);
+  assert.ok(html.includes('<dt><strong>Armor Class</strong></dt><dd>12</dd>'), html);
+  assert.ok(html.includes('6d10 + 12'), html);
+  assert.ok(!html.includes(' :: '), html);
+});
+
+test('a lone colon is a vertical spacer', () => {
+  const html = renderPage('First paragraph.\n:\nSecond paragraph.');
+  assert.ok(html.includes("class='blank'"), html);
+  assert.ok(!html.includes('<p>:</p>'), html);
+});
+
+test('glued and single colons are untouched', () => {
+  const html = renderPage('Cost: 5 gold\nLabel:: value');
+  assert.ok(!html.includes('<dl>'), html);
+  assert.ok(html.includes('Cost: 5 gold'), html);
+});
+
+test('mid-sentence :: is a stat line, matching homebrewery', () => {
+  // Their renderer also treats any " :: " as a dl — verified against hbfm.
+  const html = renderPage('See https://x :: y');
+  assert.ok(html.includes('<dl>'), html);
+});
+
+test('stat lines outside blocks also become dls', () => {
+  const html = renderPage('**Skills** :: Athletics +6, Perception +3');
+  assert.ok(html.includes('<dl>'), html);
+  assert.ok(html.includes('Athletics'), html);
+});
+
 test('ability table row modifiers all found', () => {
   const hits = findRollables('|18 (+4)|14 (+2)|9 (-1)|');
   assert.equal(hits.length, 3);

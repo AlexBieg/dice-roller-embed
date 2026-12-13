@@ -205,13 +205,62 @@ export function findRollables(text) {
 }
 
 /**
+ * Homebrewery stat lines: "Label :: value" renders as a definition list
+ * (their hardBreaks/dl extension), not as visible colons. Consecutive
+ * stat lines merge into one <dl>. A lone ":" on its own line is a blank
+ * spacer (their forcedParagraphBreaks). Applied before markdown parsing.
+ */
+export function expandStatLines(text) {
+  const lines = String(text).split('\n');
+  const out = [];
+  let inDl = false;
+
+  const flush = () => {
+    if (inDl) {
+      out.push('</dl>', '');
+      inDl = false;
+    }
+  };
+
+  for (const line of lines) {
+    // Lone colon: vertical spacer, like their .blank div.
+    if (/^\s*:\s*$/.test(line)) {
+      flush();
+      out.push("<div class='blank'></div>", '');
+      continue;
+    }
+
+    // Stat line: content, double colon, value. Colons glued to the label
+    // ("Label:: value") or value ("Label ::value") do not count — must be
+    // " :: " with space on both sides, matching their renderer.
+    const m = line.match(/^(\s*)(\S(?:[^:]|\:(?!:))*?)\s+::\s+(.*)$/);
+    if (m && !line.startsWith('|') && !line.startsWith('#')) {
+      if (!inDl) {
+        out.push('<dl>');
+        inDl = true;
+      }
+      // Label and value carry inline markdown (**bold**, *em*); parse it now
+      // since marked won't parse inside raw HTML lines.
+      out.push(`<dt>${marked.parseInline(m[2])}</dt><dd>${marked.parseInline(m[3])}</dd>`);
+      continue;
+    }
+
+    flush();
+    out.push(line);
+  }
+  flush();
+  return out.join('\n');
+}
+
+/**
  * Render one page of Homebrewery-flavored markdown, with dice chips injected.
  * Returns the sanitized HTML string. Column breaks become .columnSplit divs.
  * Mustache blocks ({{monster,frame ... }}) are expanded to HTML divs whose
  * inner content is markdown-rendered, like marked-hbfm does.
  */
 export function renderPage(pageText) {
-  const withMustaches = expandMustaches(pageText);
+  const withStats = expandStatLines(pageText);
+  const withMustaches = expandMustaches(withStats);
   const withColumns = withMustaches
     .replace(/^\\column(?:break)?\s*$/gm, "\n<div class='columnSplit'></div>\n");
 

@@ -348,6 +348,31 @@ body {
 .sheet-page th { background: #e4d4ae; color: #58180d; }
 .sheet-page .columnSplit { column-span: all; border-top: 1px dashed #c9b68b; margin: 8px 0; }
 
+/* Stat lines rendered as definition lists (Label :: value). */
+.sheet-page dl {
+  margin: 0.35em 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 10px;
+  row-gap: 1px;
+  line-height: 1.3;
+}
+
+.sheet-page dl dt {
+  font-weight: 600;
+}
+
+.sheet-page dl dd {
+  margin: 0;
+}
+
+/* Inside monster blocks the stats read in red, like the books. */
+.sheet-page .block.monster dl dt { color: #58180d; }
+.sheet-page .block.monster hr ~ dl dd { color: #58180d; }
+
+/* Lone-colon vertical spacers. */
+.sheet-page .blank { height: 1.4em; }
+
 /* Homebrewery monster stat block: framed parchment card. */
 .sheet-page .block.monster {
   position: relative;
