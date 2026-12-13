@@ -406,19 +406,34 @@ body {
   padding: 0 4px;
 }
 
-/* Dice chips inside the rendered sheet: look rollable. */
+/* Dice chips inside the rendered sheet: look rollable. Inline-block with
+   baseline alignment so surrounding text (parens, punctuation) never wraps
+   to a new line around them. */
 .sheet-page .sheet-die {
   display: inline-block;
-  padding: 0 5px;
-  margin: 0 1px;
+  padding: 0 4px;
+  margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.92em;
   font-weight: 600;
   color: #3d2c14;
   background: #e0cb96;
   border: 1px solid #a8925e;
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
+  white-space: nowrap;
+  vertical-align: baseline;
+  line-height: 1.15;
+}
+
+/* In tables (ability scores) chips shrink so "18 (+4)" stays on one line. */
+.sheet-page td .sheet-die,
+.sheet-page th .sheet-die {
+  padding: 0 3px;
+  font-size: 0.85em;
+}
+
+.sheet-page td {
   white-space: nowrap;
 }
 
