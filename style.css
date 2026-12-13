@@ -370,42 +370,90 @@ body {
 
 /* Dice chips inside the rendered sheet: look rollable. Inline-block with
    baseline alignment so surrounding text (parens, punctuation) never wraps
-   to a new line around them. */
+   to a new line around them. The chip is now a wrapper span; the roll button
+   inside carries the look. */
 .page .sheet-die {
   display: inline-block;
-  padding: 0 4px;
+  padding: 0;
   margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.92em;
-  font-weight: 600;
-  color: #3d2c14;
-  background: #e0cb96;
   border: 1px solid #a8925e;
   border-radius: 4px;
-  cursor: pointer;
   white-space: nowrap;
   vertical-align: baseline;
   line-height: 1.15;
 }
 
+.page .sheet-die-roll {
+  display: inline-block;
+  padding: 0 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  font-weight: 600;
+  color: #3d2c14;
+  background: #e0cb96;
+  border: none;
+  border-radius: 3px 0 0 3px;
+  cursor: pointer;
+}
+
 /* In tables (ability scores) chips shrink so "18 (+4)" stays on one line. */
 .page td .sheet-die,
 .page th .sheet-die {
+  font-size: 0.85em;
+}
+
+.page td .sheet-die-roll,
+.page th .sheet-die-roll {
   padding: 0 3px;
   font-size: 0.85em;
 }
 
-.page .sheet-die:hover {
+/* Advantage / disadvantage, revealed on hover: two tiny arrows tucked into
+   the right edge of the chip. Hidden until hover so parchment stays clean. */
+.page .sheet-die-adv,
+.page .sheet-die-dis {
+  display: none;
+  padding: 0 3px;
+  border: none;
+  border-left: 1px solid #a8925e;
+  background: #e0cb96;
+  color: #3d2c14;
+  font-size: 0.72em;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.page .sheet-die:hover .sheet-die-adv,
+.page .sheet-die:hover .sheet-die-dis {
+  display: inline-block;
+}
+
+.page .sheet-die-adv { border-radius: 0; }
+.page .sheet-die-dis { border-radius: 0 3px 3px 0; }
+
+.page .sheet-die-adv:hover,
+.page .sheet-die-dis:hover {
+  background: #58180d;
+  color: #efe3c4;
+}
+
+.page .sheet-die-roll:hover {
   background: #d4b876;
+}
+
+.page .sheet-die:hover {
   border-color: #58180d;
   box-shadow: 0 0 4px rgba(88, 24, 13, 0.4);
 }
 
 /* The last roll's result shows right where it was rolled. */
 .page .sheet-die.last-rolled {
+  border-color: #58180d;
+}
+
+.page .sheet-die.last-rolled .sheet-die-roll {
   background: #58180d;
   color: #efe3c4;
-  border-color: #58180d;
 }
 
 .error {
@@ -416,17 +464,26 @@ body {
 
 /* The latest roll floats at the top right, above the dice canvas (z-index 2)
    so tumbling dice never hide it. Below the crit flash (z-index 4).
-   pointer-events: none keeps whatever is underneath clickable. */
+   Clickable so it can be dismissed; auto-hides a few seconds after a roll
+   (app.js arms a timer in renderEquation). */
 .result {
   position: fixed;
   top: 12px;
   right: 12px;
   z-index: 3;
   max-width: calc(100vw - 24px);
-  pointer-events: none;
+  cursor: pointer;
+  user-select: none;
 }
 
 .result[hidden] { display: none; }
+
+/* Auto-hide / dismiss: fade out, then collapse away. */
+.result.hiding {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
 
 .equation { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
 

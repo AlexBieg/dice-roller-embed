@@ -174,6 +174,11 @@ export function findRollables(text) {
 /**
  * Walk a rendered DOM subtree and wrap every rollable expression (dice or
  * bare modifier) in a clickable chip. Returns the number of chips created.
+ *
+ * Each chip is a wrapper holding the plain roll plus two extra buttons that
+ * appear on hover: ▲ rolls the expression with advantage (every d20 becomes
+ * 2d20kh1), ▼ with disadvantage (2d20kl1). onRoll receives the notation and
+ * the chip's main button, so the app can highlight what was rolled.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;
@@ -200,12 +205,34 @@ export function injectDiceChips(root, onRoll) {
     let last = 0;
     for (const r of rollables) {
       frag.appendChild(document.createTextNode(text.slice(last, r.index)));
-      const chip = document.createElement('button');
-      chip.type = 'button';
+      const chip = document.createElement('span');
       chip.className = 'sheet-die';
-      chip.textContent = r.label;
-      chip.title = `Roll ${r.notation}`;
-      chip.addEventListener('click', () => onRoll(r.notation, chip));
+      const roll = document.createElement('button');
+      roll.type = 'button';
+      roll.className = 'sheet-die-roll';
+      roll.textContent = r.label;
+      roll.title = `Roll ${r.notation}`;
+      roll.addEventListener('click', () => onRoll(r.notation, chip));
+      chip.appendChild(roll);
+
+      // Advantage / disadvantage: re-roll the same expression with every
+      // plain d20 doubled and kept at the highest (▲) or lowest (▼). The
+      // keep flag travels as the third argument, not in the notation.
+      const adv = document.createElement('button');
+      adv.type = 'button';
+      adv.className = 'sheet-die-adv';
+      adv.textContent = '▲';
+      adv.title = `Roll with advantage — every d20 becomes 2d20kh1`;
+      adv.addEventListener('click', () => onRoll(r.notation, chip, 'kh'));
+      chip.appendChild(adv);
+      const dis = document.createElement('button');
+      dis.type = 'button';
+      dis.className = 'sheet-die-dis';
+      dis.textContent = '▼';
+      dis.title = `Roll with disadvantage — every d20 becomes 2d20kl1`;
+      dis.addEventListener('click', () => onRoll(r.notation, chip, 'kl'));
+      chip.appendChild(dis);
+
       frag.appendChild(chip);
       last = r.index + r.length;
       count++;

@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, roll, rollNotation, rollDie, keptFlags, MAX_DICE, MAX_SIDES } from '../dice.js';
+import { parse, roll, rollNotation, rollDie, keptFlags, withD20Advantage, MAX_DICE, MAX_SIDES } from '../dice.js';
 
 function expectThrow(notation, substring) {
   assert.throws(
@@ -140,4 +140,34 @@ test('rejections', () => {
   // keeping every die is tolerated as a no-op, so these parse fine:
   parse('1d20kh1');
   parse('2d20kl2');
+});
+
+test('withD20Advantage doubles plain d20s into 2d20kh1', () => {
+  const expr = withD20Advantage(parse('1d20+5'), 'kh');
+  const d20 = expr.terms.find((t) => t.type === 'dice');
+  assert.equal(d20.count, 2);
+  assert.equal(d20.sides, 20);
+  assert.equal(d20.keepHighest, 1);
+  assert.equal(d20.keepLowest, undefined);
+  // the original expression is untouched
+  const orig = parse('1d20+5');
+  assert.equal(orig.terms.find((t) => t.type === 'dice').count, 1);
+});
+
+test('withD20Advantage leaves non-d20 dice and keep modifiers alone', () => {
+  const expr = withD20Advantage(parse('1d8+2d20kh1+3'), 'kl');
+  const d8 = expr.terms.find((t) => t.sides === 8);
+  assert.equal(d8.count, 1);
+  assert.equal(d8.keepHighest, undefined);
+  const kept = expr.terms.find((t) => t.sides === 20);
+  assert.equal(kept.count, 2);
+  assert.equal(kept.keepHighest, 1); // pre-existing modifier wins
+  assert.equal(kept.keepLowest, undefined);
+});
+
+test('withD20Advantage disadvantage keeps the lowest', () => {
+  const expr = withD20Advantage(parse('d20'), 'kl');
+  const d20 = expr.terms.find((t) => t.type === 'dice');
+  assert.equal(d20.count, 2);
+  assert.equal(d20.keepLowest, 1);
 });

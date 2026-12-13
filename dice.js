@@ -118,6 +118,29 @@ export function parse(input) {
 }
 
 function isNumber(tok) { return /^\d+$/.test(tok); }
+
+/**
+ * Rewrite an expression so its d20 rolls are made with advantage (or
+ * disadvantage): every d20 term becomes 2d20kh1 (2d20kl1). Other dice are
+ * untouched — advantage applies only to d20s, per the 5e rule. Terms already
+ * carrying a keep modifier are left alone: if the sheet says 2d20kh1, it
+ * already says what it wants.
+ * @param {{ terms: Array }} expr parsed expression
+ * @param {'kh'|'kl'} keep 'kh' for advantage, 'kl' for disadvantage
+ * @returns {{ terms: Array }} new parsed expression (original not mutated)
+ */
+export function withD20Advantage(expr, keep) {
+  const clone = { terms: expr.terms.map((t) => ({ ...t })) };
+  for (const term of clone.terms) {
+    if (term.type === 'dice' && term.sides === 20 && !term.keepHighest && !term.keepLowest) {
+      term.count = 2;
+      if (keep === 'kh') term.keepHighest = 1;
+      else term.keepLowest = 1;
+    }
+  }
+  return clone;
+}
+
 function toInt(tok) { return parseInt(tok, 10); }
 
 /**

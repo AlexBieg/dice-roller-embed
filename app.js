@@ -1,4 +1,4 @@
-import { parse, keptFlags } from './dice.js';
+import { parse, keptFlags, withD20Advantage } from './dice.js';
 import { splitPages, renderPage, injectDiceChips, findRollables, encodeSheet, decodeSheet } from './sheet.js';
 import { convertDndBeyond } from './dndbeyond.js';
 import DiceBox from './vendor/dice-box.es.min.js';
@@ -593,10 +593,15 @@ function renderSheet(markdown) {
   sheetDisplay.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-/** Roll from a sheet chip: same flow as the main input, highlight the chip. */
-function rollFromSheet(notation, chip) {
+/**
+ * Roll from a sheet chip: same flow as the main input, highlight the chip.
+ * `keep` ('kh'/'kl', from the chip's ▲/▼ buttons) rolls the expression with
+ * d20 advantage/disadvantage; the input keeps the plain notation so a manual
+ * re-roll repeats the plain roll.
+ */
+function rollFromSheet(notation, chip, keep) {
   input.value = notation;
-  doRoll(notation);
+  doRoll(notation, keep);
   for (const other of sheetDisplay.querySelectorAll('.sheet-die.last-rolled')) {
     other.classList.remove('last-rolled');
   }
@@ -621,9 +626,12 @@ input.addEventListener('input', () => {
 
 /**
  * Roll the given notation and update the UI. An empty input rolls a d20.
+ * `keep` ('kh'/'kl') rolls with d20 advantage/disadvantage; the notation's
+ * " adv"/" dis" suffix (from sheet chips) is what carries it here.
  * @param {string} notation
+ * @param {'kh'|'kl'=} keep
  */
-function doRoll(notation) {
+function doRoll(notation, keep) {
   const trimmed = String(notation ?? '').trim();
   if (trimmed === '') {
     notation = '1d20';
@@ -632,6 +640,7 @@ function doRoll(notation) {
   let expr;
   try {
     expr = parse(notation);
+    if (keep) expr = withD20Advantage(expr, keep);
   } catch (err) {
     showError(err.message);
     return;
@@ -676,6 +685,42 @@ function computeTotal(expr, rolls) {
   return total;
 }
 
+// The floating result panel: click to dismiss, auto-hide after a few seconds.
+// The timer id is on the element so every renderEquation re-arms it cleanly.
+const RESULT_AUTOHIDE_MS = 4000;
+resultEl.addEventListener('click', () => hideResult());
+resultEl.title = 'Dismiss';
+
+/**
+ * Hide the result panel immediately (click or new roll prep). Cancels any
+ * pending auto-hide timer so it cannot fire on a fresh equation.
+ */
+function hideResult() {
+  clearTimeout(resultEl._autohide);
+  resultEl._autohide = 0;
+  resultEl.classList.remove('hiding');
+  resultEl.hidden = true;
+}
+
+/**
+ * Show a fresh equation and arm the auto-hide: fade out a few seconds after
+ * the roll settles, so the panel never lingers over the sheet.
+ */
+function armResultAutohide() {
+  clearTimeout(resultEl._autohide);
+  resultEl.classList.remove('hiding');
+  resultEl._autohide = setTimeout(() => {
+    // Fade first, then hide once the transition ends so it eases away.
+    resultEl.classList.add('hiding');
+    resultEl.addEventListener('transitionend', function onEnd(e) {
+      if (e.propertyName !== 'opacity') return;
+      resultEl.removeEventListener('transitionend', onEnd);
+      // A new roll may have re-armed while fading; only hide if still fading.
+      if (resultEl.classList.contains('hiding')) hideResult();
+    });
+  }, RESULT_AUTOHIDE_MS);
+}
+
 /**
  * Render the roll as a flowing equation: dice chips with their signs, struck
  * drops, and "= total" at the end. Wraps naturally at any width. A nat 20/1
@@ -687,6 +732,7 @@ function computeTotal(expr, rolls) {
  */
 function renderEquation(expr, rolls, total, outcome = null) {
   resultEl.hidden = false;
+  armResultAutohide();
   equationEl.textContent = '';
 
   const append = (node) => equationEl.appendChild(node);
@@ -776,7 +822,7 @@ function addHistory(notation, total) {
 }
 
 function showError(message) {
-  resultEl.hidden = true;
+  hideResult();
   errorEl.textContent = message;
   errorEl.hidden = false;
 }
