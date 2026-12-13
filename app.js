@@ -490,14 +490,14 @@ sheetClearBtn.addEventListener('click', () => {
  * Each \page-separated chunk becomes its own .sheet-page block.
  */
 function renderSheet(markdown) {
-  const { pages } = splitPages(markdown);
   sheetDisplay.textContent = '';
   lastRenderedMarkdown = markdown;
 
-  pages.forEach((pageText) => {
+  const { pages } = splitPages(markdown);
+  pages.forEach((pageText, idx) => {
     const page = document.createElement('div');
     page.className = 'sheet-page';
-    page.innerHTML = renderPage(pageText);
+    page.innerHTML = renderPage(pageText, idx);
     injectDiceChips(page, rollFromSheet);
     // A column break implies the author wants the newspaper layout.
     if (page.querySelector('.columnSplit')) page.dataset.cols = '2';

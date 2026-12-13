@@ -1,17 +1,16 @@
-// Sheet rendering: Homebrewery-v3-flavored markdown → HTML with clickable
-// dice chips.
+// Sheet rendering: Homebrewery v3 brews → HTML with clickable dice chips.
 //
-// Homebrewery v3 is standard GFM markdown plus a few conventions (from the
-// naturalcrit/homebrewery and marked-hbfm sources):
-//   - `\page` / `\pagebreak` on its own line starts a new page
-//   - `\column` / `\columnbreak` on its own line is a column break
-//   - `{{name=value}}` mustache variables exist; we drop them (rendering a
-//     printable sheet doesn't need the templating)
-//   - `======` (six or more) is also a page break (v2 compat)
+// Rendering is delegated to Homebrewery's own renderer when available:
+// index.html loads vendor/hbfm.js (marked-hbfm bundled to an IIFE that sets
+// globalThis.hbfm). That gets every v3 feature right — mustache blocks and
+// spans, stat lines (:: definition lists), lone-colon spacers, variables,
+// GFM tables, smartypants, sub/superscript, emoji tags — because it is the
+// same code the Homebrewery site runs. When that script fails to load (e.g.
+// offline file:// use), we fall back to the local marked-based renderer,
+// which covers the common subset.
 //
-// After rendering markdown to HTML, we walk the resulting DOM and wrap every
-// valid dice expression (per dice.js parse()) in a clickable .sheet-die chip.
-// Dice are only wrapped in text nodes, never inside code or pre blocks.
+// Dice chips are injected into the rendered DOM afterwards: every valid dice
+// expression and bare modifier becomes a clickable chip.
 
 import { marked } from './vendor/marked.esm.js';
 import { parse } from './dice.js';
@@ -68,6 +67,14 @@ function b64UrlToBytes(b64) {
 }
 
 /**
+ * Homebrewery's renderer, when vendor/hbfm.js loaded. Their render() takes
+ * (brewText, pageNumber) and handles \page and \column internally.
+ */
+function nativeRenderer() {
+  return typeof globalThis !== 'undefined' ? globalThis.hbfm : undefined;
+}
+
+/**
  * Strip anything dangerous from rendered HTML: script/style blocks, event
  * handler attributes, javascript: URLs. Pure string processing so it works
  * in Node tests and the browser alike. Markdown pasted into a textarea is
@@ -80,6 +87,32 @@ export function sanitizeSheetHtml(html) {
     .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, '')
     .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, '')
     .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+}
+
+/**
+ * Render one page of brew text to HTML, preferring Homebrewery's own
+ * renderer and falling back to the local marked pipeline.
+ */
+export function renderPage(pageText, pageNumber = 0) {
+  const hbfm = nativeRenderer();
+  if (hbfm?.render) {
+    return sanitizeSheetHtml(hbfm.render(pageText, pageNumber));
+  }
+  return renderPageFallback(pageText);
+}
+
+/**
+ * Fallback renderer for when vendor/hbfm.js is unavailable: the local
+ * marked-based pipeline covering the common Homebrewery subset.
+ */
+function renderPageFallback(pageText) {
+  const withStats = expandStatLines(pageText);
+  const withMustaches = expandMustaches(withStats);
+  const withColumns = withMustaches
+    .replace(/^\\column(?:break)?\s*$/gm, "\n<div class='columnSplit'></div>\n");
+
+  const html = renderInnerMarkdown(marked.parse(withColumns));
+  return sanitizeSheetHtml(html);
 }
 
 /**
@@ -299,25 +332,6 @@ export function expandStatLines(text) {
   }
   flush();
   return out.join('\n');
-}
-
-/**
- * Render one page of Homebrewery-flavored markdown, with dice chips injected.
- * Returns the sanitized HTML string. Column breaks become .columnSplit divs.
- * Mustache blocks ({{monster,frame ... }}) are expanded to HTML divs whose
- * inner content is markdown-rendered, like marked-hbfm does.
- */
-export function renderPage(pageText) {
-  const withStats = expandStatLines(pageText);
-  const withMustaches = expandMustaches(withStats);
-  const withColumns = withMustaches
-    .replace(/^\\column(?:break)?\s*$/gm, "\n<div class='columnSplit'></div>\n");
-
-  // marked passes raw HTML blocks through unparsed; the mustache blocks we
-  // generated need their inner markdown rendered. Re-render each block div's
-  // content ourselves.
-  const html = renderInnerMarkdown(marked.parse(withColumns));
-  return sanitizeSheetHtml(html);
 }
 
 /**
