@@ -80,6 +80,15 @@ last chip you rolled stays marked. The sheet is rendered from untrusted
 paste, so scripts, styles, event handlers and `javascript:` URLs are stripped
 from the output (so a brew's own `<style>` blocks do not apply).
 
+**Convert from D&D Beyond:** paste a stat block copied from D&D Beyond into the
+editor and click **Convert from D&D Beyond** (logic in `dndbeyond.js`, tests in
+`test/dndbeyond.test.mjs`). It rewrites it in place as a `{{monster,frame}}`
+Homebrewery block: `___` dividers, `Label :: value` stat lines, the ability
+table, `### Actions` / `### Reactions` headings, `***Name.***` abilities and
+italic `*Melee Weapon Attack:*` / `*Hit:*` labels. Review it, then **Render
+sheet**. It handles one stat block at a time; unusual layouts (long spell
+lists, multi-block pastes) may need hand fixing.
+
 Note: Notion renders embeds in a frame; because each Notion page load creates a
 fresh embed, `?d=...` rolls fresh dice each time the page is opened — that's
 the intended behavior (an embedded `?d=1d4+2` block is itself a random roll).

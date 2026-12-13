@@ -288,7 +288,8 @@ body {
 
 .sheet-render:hover { background: var(--accent-hover); }
 
-.sheet-clear {
+.sheet-clear,
+.sheet-convert {
   padding: 8px 14px;
   font-size: 0.9rem;
   color: var(--muted);
@@ -298,7 +299,8 @@ body {
   cursor: pointer;
 }
 
-.sheet-clear:hover { color: var(--text); border-color: var(--accent); }
+.sheet-clear:hover,
+.sheet-convert:hover { color: var(--text); border-color: var(--accent); }
 
 .sheet-share {
   padding: 8px 14px;

@@ -1,5 +1,6 @@
 import { parse, keptFlags } from './dice.js';
 import { splitPages, renderPage, injectDiceChips, findRollables, encodeSheet, decodeSheet } from './sheet.js';
+import { convertDndBeyond } from './dndbeyond.js';
 import DiceBox from './vendor/dice-box.es.min.js';
 
 const form = document.getElementById('roll-form');
@@ -17,6 +18,7 @@ const sheetPanel = document.getElementById('sheet-panel');
 const sheetText = document.getElementById('sheet-text');
 const sheetCount = document.getElementById('sheet-count');
 const sheetRenderBtn = document.getElementById('sheet-render');
+const sheetConvertBtn = document.getElementById('sheet-convert');
 const sheetClearBtn = document.getElementById('sheet-clear');
 const sheetShareBtn = document.getElementById('sheet-share');
 const sheetDisplay = document.getElementById('sheet-display');
@@ -491,6 +493,22 @@ sheetRenderBtn.addEventListener('click', () => {
     return;
   }
   renderSheet(markdown);
+});
+
+// Paste a D&D Beyond stat block, convert it in place to Homebrewery markdown,
+// review/tweak it in the editor, then Render. Replaces the textarea contents.
+sheetConvertBtn.addEventListener('click', () => {
+  const converted = convertDndBeyond(sheetText.value);
+  if (converted === null) {
+    sheetCount.textContent = sheetText.value.trim()
+      ? 'That doesn’t look like a D&D Beyond stat block (no Armor Class / Hit Points lines).'
+      : 'Paste a D&D Beyond stat block first.';
+    return;
+  }
+  sheetText.value = converted;
+  sheetText.dispatchEvent(new Event('input')); // refresh the dice count
+  sheetText.focus();
+  sheetCount.textContent = `Converted — check it over, then Render sheet. (${sheetCount.textContent})`;
 });
 
 sheetShareBtn.addEventListener('click', async () => {
