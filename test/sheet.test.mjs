@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPages, renderPage } from '../sheet.js';
+import { splitPages, renderPage, processStyleTags } from '../sheet.js';
 
 test('plain markdown renders headings and emphasis', () => {
   const html = renderPage('## Red Dragon\n_Large dragon, chaotic evil_\n\n**Bite.** +14 to hit.');
@@ -35,9 +35,10 @@ test('v2 ===== style page breaks split too', () => {
 test('mustache variables are stripped', () => {
   const { pages } = splitPages('{{name=Adult Red Dragon}}\n# {{name}}\nSome text.');
   assert.equal(pages.length, 1);
-  assert.ok(!pages[0].includes('{{'), pages[0]);
+  // Stripping happens at render time now (expandMustaches), not in splitPages.
   const html = renderPage(pages[0]);
   assert.ok(!html.includes('{{'), html);
+  assert.ok(html.includes('Some text.'), html);
 });
 
 test('tables render (GFM)', () => {
@@ -55,4 +56,40 @@ test('page with only \\page header yields the text', () => {
   const { pages } = splitPages('\\page\njust one page here');
   assert.equal(pages.length, 1);
   assert.ok(pages[0].includes('just one page'));
+});
+
+test('monster mustache block becomes a styled div with parsed content', () => {
+  const brew = [
+    '{{monster,frame',
+    '## Centaur',
+    '*Large monstrosity, neutral good*',
+    '___',
+    '**Hit Points** :: 45 (6d10 + 12)',
+    '}}',
+  ].join('\n');
+  const html = renderPage(brew);
+  assert.ok(html.includes('class="block monster frame"'), html);
+  assert.ok(html.includes('<h2'), html);           // inner markdown was parsed
+  assert.ok(html.includes('6d10 + 12'), html);      // dice text survived
+});
+
+test('mustache inline span styles text', () => {
+  const html = renderPage('{{color:red burning text}} and more');
+  assert.ok(html.includes('<span'), html);
+  assert.ok(html.includes('color:red'), html);
+  assert.ok(html.includes('burning text'), html);
+});
+
+test('mustache variable definitions are dropped', () => {
+  const html = renderPage('{{name=Red Dragon}}\n\nHello, {{name}}!');
+  assert.ok(!html.includes('{{'), html);
+  assert.ok(html.includes('Hello,'), html);
+});
+
+test('processStyleTags parsing', () => {
+  const t = processStyleTags('monster,wide,#myblock,color: red,width:50%');
+  assert.equal(t.id, 'myblock');
+  assert.deepEqual(t.classes, ['monster', 'wide']);
+  assert.equal(t.styles.color, 'red');
+  assert.equal(t.styles.width, '50%');
 });

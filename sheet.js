@@ -39,15 +39,118 @@ export function sanitizeSheetHtml(html) {
  */
 export function splitPages(text) {
   const normalized = String(text ?? '')
-    .replace(/^={6,}\s*$/gm, '\\page')            // v2 page break compat
-    .replace(/^\{\{[^}]*\}\}\s*$/gm, '')           // mustache variables (block form)
-    .replace(/\{\{[^}]*\}\}/g, '');                // mustache variables (inline)
+    .replace(/^={6,}\s*$/gm, '\\page');            // v2 page break compat
 
   const pages = normalized
     .split(/^(?=\\page(?:break)?(?: *{[^\n{}]*})?$)/m)
     .map((p) => p.replace(/^\\page(?:break)?[^>\n]*\n?/, '').trim())
     .filter((p) => p.length > 0);
   return { pages: pages.length ? pages : [String(text ?? '').trim()] };
+}
+
+/**
+ * Parse a Homebrewery mustache tag list ("monster,frame,#myid,color: red,
+ * data-x=1") into id/classes/styles/attributes, following marked-hbfm's
+ * processStyleTags: tags starting with # are ids, tags with : are styles,
+ * tags with = are attributes, everything else is a class.
+ */
+export function processStyleTags(tagStr) {
+  // Tags are comma-separated. A tag may be a bare word (class), start with #
+  // (id), or contain : or = (style / attribute). Values may be quoted.
+  const tags = [];
+  for (const chunk of tagStr.split(',')) {
+    const t = chunk.trim();
+    if (t) tags.push(t);
+  }
+  let id = null;
+  const classes = [];
+  const styles = {};
+  const attributes = {};
+  for (const raw of tags) {
+    if (raw.startsWith('#')) {
+      if (!id) id = raw.slice(1);
+    } else if (raw.includes('=')) {
+      const idx = raw.indexOf('=');
+      const key = raw.slice(0, idx).trim();
+      const value = raw.slice(idx + 1).replace(/"/g, '').trim();
+      if (key && !['class', 'style', 'id'].includes(key)) attributes[key] = value;
+    } else if (raw.includes(':')) {
+      const idx = raw.indexOf(':');
+      const key = raw.slice(0, idx).trim();
+      const value = raw.slice(idx + 1).replace(/"?([^"]*)"?/g, '$1').trim();
+      if (key) styles[key] = value;
+    } else if (raw) {
+      classes.push(raw.trim());
+    }
+  }
+  return { id, classes, styles, attributes };
+}
+
+function styleTagHtml(tagStr, tag) {
+  const { id, classes, styles, attributes } = processStyleTags(tagStr);
+  const parts = [`<${tag}`];
+  const cls = ['block', ...classes].filter(Boolean).join(' ').trim();
+  if (cls) parts.push(` class="${cls}"`);
+  if (id) parts.push(` id="${id}"`);
+  if (Object.keys(styles).length) {
+    const s = Object.entries(styles).map(([k, v]) => `${k}:${v};`).join(' ');
+    parts.push(` style="${s}"`);
+  }
+  if (Object.keys(attributes).length) {
+    const a = Object.entries(attributes).map(([k, v]) => `${k}="${v}"`).join(' ');
+    parts.push(` ${a}`);
+  }
+  parts.push('>');
+  return parts.join('');
+}
+
+// A mustache block: {{tag line, content on following lines, }} on its own line.
+const MUSTACHE_BLOCK_RE = /^ *{{([^\n}]+)\n([\s\S]*?)\n *}}[ \t]*$/;
+
+/**
+ * Convert Homebrewery v3 mustache blocks and spans to plain HTML before
+ * markdown rendering, mirroring marked-hbfm's mustacheDivs/mustacheSpans:
+ *   {{monster,frame ... content ... }}  → <div class="block monster frame">…
+ *   {{color:red text}}                  → <span style="color:red">text</span>
+ * Variable definitions ({{name=value}} where the value is on the tag line
+ * itself) are dropped, as before.
+ */
+export function expandMustaches(text) {
+  // Block form: opening tag alone on a line, content lines, closing }} alone
+  // on its own line. The opening line carries no }} (that's the inline form).
+  const blockRe = /^[ \t]*{{([^\n}]+)[ \t]*\n([\s\S]*?)\n[ \t]*}}[ \t]*$/gm;
+  let out = text.replace(blockRe, (m, tagStr, content) => {
+    if (isVariableTag(tagStr)) return m; // variable definition, not a block
+    return `${styleTagHtml(tagStr, 'div')}\n${content}\n</div>`;
+  });
+
+  // Inline span form: {{tag text}} on one line. The tag list runs to the
+  // first space (quoted values may contain spaces), the rest is the content.
+  out = out.replace(/{{([^{}\n]+?)}}/g, (m, inner) => {
+    if (isVariableTag(inner)) return ''; // variable definition/reference, drop
+    const mm = inner.match(/^((?:"[^"]*"|[^,\s])+(?:,(?:"[^"]*"|[^,\s])+)*)(?:\s+([\s\S]*))?$/);
+    if (!mm) return '';
+    const tagStr = mm[1];
+    const content = mm[2] ?? '';
+    const { classes, styles } = processStyleTags(tagStr);
+    const cls = ['inline-block', ...classes].filter(Boolean).join(' ').trim();
+    let html = '<span';
+    if (cls) html += ` class="${cls}"`;
+    if (Object.keys(styles).length) {
+      html += ` style="${Object.entries(styles).map(([k, v]) => `${k}:${v};`).join(' ')}"`;
+    }
+    return `${html}>${content}</span>`;
+  });
+
+  // Bare variable references like {{name}} with no separator at all.
+  out = out.replace(/{{\s*[\w.-]+\s*}}/g, '');
+
+  return out;
+}
+
+/** A variable definition or reference: "name", "name=value" — no styling tags. */
+function isVariableTag(inner) {
+  return /^[\w.-]+(\s*=\s*\S[\s\S]*)?$/.test(inner.trim());
 }
 
 /**
@@ -60,14 +163,33 @@ const DICE_EXPR_RE = /(\d*\s*d\s*\d+(?:\s*(?:kh|kl)\s*\d+)?(?:\s*[+-]\s*\d+)?)/g
 /**
  * Render one page of Homebrewery-flavored markdown, with dice chips injected.
  * Returns the sanitized HTML string. Column breaks become .columnSplit divs.
+ * Mustache blocks ({{monster,frame ... }}) are expanded to HTML divs whose
+ * inner content is markdown-rendered, like marked-hbfm does.
  */
 export function renderPage(pageText) {
-  const withColumns = pageText
+  const withMustaches = expandMustaches(pageText);
+  const withColumns = withMustaches
     .replace(/^\\column(?:break)?\s*$/gm, "\n<div class='columnSplit'></div>\n");
 
-  const html = marked.parse(withColumns);
-  const clean = sanitizeSheetHtml(html);
-  return clean;
+  // marked passes raw HTML blocks through unparsed; the mustache blocks we
+  // generated need their inner markdown rendered. Re-render each block div's
+  // content ourselves.
+  const html = renderInnerMarkdown(marked.parse(withColumns));
+  return sanitizeSheetHtml(html);
+}
+
+/**
+ * marked emits our mustache divs as literal HTML blocks; the markdown inside
+ * them was not parsed. Find each <div ...>...</div> we generated (they carry
+ * the class "block") and re-render its inner content as markdown.
+ */
+const BLOCK_DIV_RE = /(<div[^>]*class="[^"]*\bblock\b[^"]*"[^>]*>)([\s\S]*?)(<\/div>)/g;
+
+function renderInnerMarkdown(html) {
+  return html.replace(BLOCK_DIV_RE, (m, open, inner, close) => {
+    const innerHtml = marked.parse(inner);
+    return `${open}${innerHtml}${close}`;
+  });
 }
 
 /**

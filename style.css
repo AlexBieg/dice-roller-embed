@@ -342,6 +342,70 @@ body {
 .sheet-page th { background: #e4d4ae; color: #58180d; }
 .sheet-page .columnSplit { column-span: all; border-top: 1px dashed #c9b68b; margin: 8px 0; }
 
+/* Homebrewery monster stat block: framed parchment card. */
+.sheet-page .block.monster {
+  position: relative;
+  margin-bottom: 10px;
+  padding: 4px 0;
+  background: #f2e7cb;
+}
+
+.sheet-page .block.monster.frame {
+  padding: 6px 10px;
+  border: 1px solid #a8925e;
+  outline: 3px double #58180d;
+  background: #f6ecd1;
+  box-shadow: 1px 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.sheet-page .block.monster.wide { column-span: all; }
+
+.sheet-page .block.monster h2 {
+  margin: 0 0 1px;
+  color: #35280f;
+  border: none;
+  font-variant: small-caps;
+}
+
+.sheet-page .block.monster h2 + p {
+  margin: 0 0 4px;
+  font-size: 0.85em;
+  color: #4e412e;
+  font-style: italic;
+}
+
+.sheet-page .block.monster h3 {
+  border-bottom: 1.5px solid #58180d;
+  font-variant: small-caps;
+}
+
+/* Red text between the triangle dividers, like the 5e PHB blocks. */
+.sheet-page .block.monster hr {
+  border: none;
+  margin: 4px 0;
+  text-align: center;
+}
+
+.sheet-page .block.monster hr::after {
+  content: '▼';
+  font-size: 9px;
+  color: #58180d;
+  line-height: 1;
+}
+
+.sheet-page .block.monster hr ~ p { color: #58180d; }
+.sheet-page .block.monster hr:last-of-type ~ p { color: inherit; }
+
+.sheet-page .block.monster hr + table { border: none; }
+.sheet-page .block.monster hr + table th,
+.sheet-page .block.monster hr + table td {
+  border: none;
+  background: transparent;
+  text-align: center;
+  color: #58180d;
+  padding: 0 4px;
+}
+
 /* Dice chips inside the rendered sheet: look rollable. */
 .sheet-page .sheet-die {
   display: inline-block;
