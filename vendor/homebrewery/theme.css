@@ -11709,10 +11709,6 @@ body {
 .page .wide + * {
   margin-top: 0;
 }
-.page .blank {
-  height: 1em;
-  margin-top: 0;
-}
 .page .blank + * {
   margin-top: 0;
 }
