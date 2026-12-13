@@ -613,6 +613,17 @@ function countRollables(markdown) {
   return findRollables(markdown).length;
 }
 
+// The dis/adv buttons on sheet chips appear only while Shift is held and the
+// chip is hovered (CSS gates them on body.shift-hover + .sheet-die:hover), so
+// sheets read as plain text at a glance.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Shift') document.body.classList.add('shift-hover');
+});
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'Shift') document.body.classList.remove('shift-hover');
+});
+window.addEventListener('blur', () => document.body.classList.remove('shift-hover'));
+
 // --- rolling ----------------------------------------------------------------
 
 form.addEventListener('submit', (e) => {

@@ -176,9 +176,10 @@ export function findRollables(text) {
  * bare modifier) in a clickable chip. Returns the number of chips created.
  *
  * Each chip is a three-button group: "dis ▼", the notation (plain roll),
- * "adv ▲". Advantage rolls every d20 as 2d20kh1, disadvantage as 2d20kl1.
- * onRoll receives the notation and the chip, so the app can highlight what
- * was rolled.
+ * "adv ▲" — but the dis/adv buttons stay hidden until Shift is held while
+ * hovering that chip, so sheets read as plain text otherwise. Advantage rolls
+ * every d20 as 2d20kh1, disadvantage as 2d20kl1. onRoll receives the
+ * notation and the chip, so the app can highlight what was rolled.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;

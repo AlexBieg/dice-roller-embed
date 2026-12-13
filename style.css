@@ -410,11 +410,12 @@ body {
 }
 
 /* Advantage / disadvantage sit inline in the chip, flanking the notation:
-   dis ▼ on the left, adv ▲ on the right. Slightly smaller than the roll
-   label so the group stays compact in table rows. */
+   dis ▼ on the left, adv ▲ on the right. Hidden until Shift is held while
+   hovering the chip (body.shift-hover is toggled by app.js key listeners),
+   so the sheet reads as plain text at a glance. */
 .page .sheet-die-dis,
 .page .sheet-die-adv {
-  display: inline-block;
+  display: none;
   padding: 0 3px;
   background: #e0cb96;
   color: #3d2c14;
@@ -429,6 +430,11 @@ body {
 
 .page .sheet-die-dis { border-radius: 3px 0 0 3px; }
 .page .sheet-die-adv { border-radius: 0 3px 3px 0; }
+
+body.shift-hover .page .sheet-die:hover .sheet-die-dis,
+body.shift-hover .page .sheet-die:hover .sheet-die-adv {
+  display: inline-block;
+}
 
 .page .sheet-die-dis:hover,
 .page .sheet-die-adv:hover {
