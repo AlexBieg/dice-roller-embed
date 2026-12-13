@@ -175,11 +175,10 @@ export function findRollables(text) {
  * Walk a rendered DOM subtree and wrap every rollable expression (dice or
  * bare modifier) in a clickable chip. Returns the number of chips created.
  *
- * Each chip is a wrapper holding the plain roll plus two extra buttons that
- * appear only while shift-hovers the chip: "adv ▲" and "dis ▼" stack below
- * it — advantage rolls every d20 as 2d20kh1, disadvantage as 2d20kl1.
- * onRoll receives the notation and the chip's main button, so the app can
- * highlight what was rolled.
+ * Each chip is a three-button group: "dis ▼", the notation (plain roll),
+ * "adv ▲". Advantage rolls every d20 as 2d20kh1, disadvantage as 2d20kl1.
+ * onRoll receives the notation and the chip, so the app can highlight what
+ * was rolled.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;
@@ -206,8 +205,17 @@ export function injectDiceChips(root, onRoll) {
     let last = 0;
     for (const r of rollables) {
       frag.appendChild(document.createTextNode(text.slice(last, r.index)));
+      // Three-button group: dis ▼ | notation | adv ▲. Keep flags travel as
+      // onRoll's third argument, never in the notation.
       const chip = document.createElement('span');
       chip.className = 'sheet-die';
+      const dis = document.createElement('button');
+      dis.type = 'button';
+      dis.className = 'sheet-die-dis';
+      dis.textContent = 'dis ▼';
+      dis.title = 'Roll with disadvantage — every d20 becomes 2d20kl1';
+      dis.addEventListener('click', () => onRoll(r.notation, chip, 'kl'));
+      chip.appendChild(dis);
       const roll = document.createElement('button');
       roll.type = 'button';
       roll.className = 'sheet-die-roll';
@@ -215,25 +223,13 @@ export function injectDiceChips(root, onRoll) {
       roll.title = `Roll ${r.notation}`;
       roll.addEventListener('click', () => onRoll(r.notation, chip));
       chip.appendChild(roll);
-
-      // Advantage / disadvantage: small labelled buttons stacked below the
-      // chip, shown only on shift-hover (CSS :hover + body.shift key gate).
-      // The keep flag travels as the third argument, not in the notation.
       const adv = document.createElement('button');
       adv.type = 'button';
       adv.className = 'sheet-die-adv';
       adv.textContent = 'adv ▲';
-      adv.title = `Roll with advantage — every d20 becomes 2d20kh1`;
+      adv.title = 'Roll with advantage — every d20 becomes 2d20kh1';
       adv.addEventListener('click', () => onRoll(r.notation, chip, 'kh'));
       chip.appendChild(adv);
-      const dis = document.createElement('button');
-      dis.type = 'button';
-      dis.className = 'sheet-die-dis';
-      dis.textContent = 'dis ▼';
-      dis.title = `Roll with disadvantage — every d20 becomes 2d20kl1`;
-      dis.addEventListener('click', () => onRoll(r.notation, chip, 'kl'));
-      chip.appendChild(dis);
-
       frag.appendChild(chip);
       last = r.index + r.length;
       count++;
