@@ -240,28 +240,49 @@ function rollInBox(expr) {
 
 // --- saved rolls (quick access) ----------------------------------------------
 
-// Saved notations live in the URL (?s=1d4+2,2d20kh1) so they survive reloads
-// and can be shared/embedded. `d` still preloads the input; `s` holds the
-// saved list. Both persist via history.replaceState so Back isn't polluted.
+// Saved rolls live in the URL (?s=Fireball:8d6,2d20kh1) so they survive
+// reloads and can be shared/embedded. Entries are comma-separated; an entry
+// is either a bare notation (label = notation) or "Name:notation" — names
+// are sanitized to exclude ':' and ',' so the format stays unambiguous.
+// `d` still preloads the input; `s` holds the saved list. Both persist via
+// history.replaceState so Back isn't polluted.
 
 const SAVED_LIMIT = 12;
+
+/** Names may not contain the URL format's delimiters. */
+function sanitizeName(name) {
+  return String(name).replace(/[:,]/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 function readSavedFromUrl() {
   const params = new URLSearchParams(location.search);
   const s = params.get('s');
   if (!s) return [];
-  return s
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .filter((x, i, arr) => arr.indexOf(x) === i) // dedupe
-    .slice(0, SAVED_LIMIT);
+  const seen = new Set();
+  const out = [];
+  for (const raw of s.split(',')) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    const colon = entry.indexOf(':');
+    const notation = (colon === -1 ? entry : entry.slice(colon + 1)).trim();
+    if (!notation || seen.has(notation)) continue;
+    seen.add(notation);
+    const name = colon === -1 ? notation : sanitizeName(entry.slice(0, colon)) || notation;
+    out.push({ name, notation });
+    if (out.length >= SAVED_LIMIT) break;
+  }
+  return out;
 }
 
 function writeSavedToUrl(saved) {
   const params = new URLSearchParams(location.search);
   if (saved.length === 0) params.delete('s');
-  else params.set('s', saved.join(','));
+  else {
+    const s = saved
+      .map((e) => (e.name === e.notation ? e.notation : `${e.name}:${e.notation}`))
+      .join(',');
+    params.set('s', s);
+  }
   const qs = params.toString();
   const url = `${location.pathname}${qs ? '?' + qs : ''}${location.hash}`;
   history.replaceState(null, '', url);
@@ -269,40 +290,90 @@ function writeSavedToUrl(saved) {
 
 let savedRolls = readSavedFromUrl();
 
-function renderSaved() {
+/**
+ * Turn a chip's label into an inline editor to rename the entry.
+ * Enter or blur commits, Escape cancels.
+ */
+function openRename(entry, rollBtn) {
+  const chip = rollBtn.closest('.saved-chip');
+  if (chip.querySelector('.rename')) return; // already editing
+  const editor = document.createElement('input');
+  editor.className = 'rename';
+  editor.value = entry.name;
+  editor.maxLength = 24;
+  editor.setAttribute('aria-label', 'Quick roll name');
+  rollBtn.hidden = true;
+  chip.insertBefore(editor, rollBtn);
+  editor.focus();
+  editor.select();
+
+  let done = false;
+  const close = (commit) => {
+    if (done) return;
+    done = true;
+    if (commit) {
+      const name = sanitizeName(editor.value) || entry.notation;
+      entry.name = name;
+      writeSavedToUrl(savedRolls);
+      rollBtn.textContent = name;
+      rollBtn.title = `Roll ${entry.notation}`;
+    }
+    editor.remove();
+    rollBtn.hidden = false;
+  };
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') close(true);
+    else if (e.key === 'Escape') close(false);
+    e.stopPropagation();
+  });
+  editor.addEventListener('blur', () => close(true));
+}
+
+function renderSaved(openEditorFor = null) {
   savedSection.hidden = savedRolls.length === 0;
   savedList.textContent = '';
-  for (const notation of savedRolls) {
-    // Chip wrapper: the roll button and the remove button are siblings,
-    // since nesting interactive elements is invalid HTML.
+  for (const entry of savedRolls) {
+    // Chip wrapper: roll, rename and remove buttons are siblings, since
+    // nesting interactive elements is invalid HTML.
     const chip = document.createElement('div');
     chip.className = 'saved-chip';
 
     const roll = document.createElement('button');
     roll.type = 'button';
     roll.className = 'roll-label';
-    roll.title = `Roll ${notation}`;
-    roll.textContent = notation;
+    roll.textContent = entry.name;
+    roll.title = `Roll ${entry.notation}`;
     roll.addEventListener('click', () => {
-      input.value = notation;
-      doRoll(notation);
+      input.value = entry.notation;
+      doRoll(entry.notation);
     });
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'edit';
+    edit.title = 'Rename';
+    edit.setAttribute('aria-label', `Rename ${entry.name}`);
+    edit.textContent = '✎';
+    edit.addEventListener('click', () => openRename(entry, roll));
 
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'remove';
-    remove.title = `Remove ${notation}`;
-    remove.setAttribute('aria-label', `Remove ${notation}`);
+    remove.title = `Remove ${entry.name}`;
+    remove.setAttribute('aria-label', `Remove ${entry.name}`);
     remove.textContent = '×';
     remove.addEventListener('click', () => {
-      savedRolls = savedRolls.filter((n) => n !== notation);
+      savedRolls = savedRolls.filter((e) => e !== entry);
       writeSavedToUrl(savedRolls);
       renderSaved();
     });
 
     chip.appendChild(roll);
+    chip.appendChild(edit);
     chip.appendChild(remove);
     savedList.appendChild(chip);
+
+    if (openEditorFor === entry.notation) openRename(entry, roll);
   }
   // Reserve space for the floating panel so it never covers the page:
   // match the body's top padding to the panel's real rendered height.
@@ -325,14 +396,17 @@ saveButton.addEventListener('click', () => {
     return;
   }
   hideError();
-  if (savedRolls.includes(notation)) return; // already saved
+  if (savedRolls.some((e) => e.notation === notation)) return; // already saved
   if (savedRolls.length >= SAVED_LIMIT) {
     showError(`You can save at most ${SAVED_LIMIT} quick rolls. Remove one first.`);
     return;
   }
-  savedRolls.push(notation);
+  const entry = { name: notation, notation };
+  savedRolls.push(entry);
   writeSavedToUrl(savedRolls);
-  renderSaved();
+  // Open the renamer on the fresh chip: Enter keeps the notation as the
+  // label, or type a name first.
+  renderSaved(notation);
 });
 
 // --- rolling ----------------------------------------------------------------

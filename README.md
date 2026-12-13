@@ -38,9 +38,11 @@ https://<user>.github.io/dice-roller/?d=1d4+2
   rolls it immediately.
 - `?d=1d4+2&roll=0` — pre-fills the notation but does not roll on load, so the
   first roll is a deliberate click.
-- `?s=1d4+2,2d20kh1,8d6` — restores the saved "quick roll" chips; the Save
-  button adds to this list and updates the URL, so a configured embed keeps
-  its quick rolls across reloads. Copy the URL out of the embed to share it.
+- `?s=Longsword:2d20kh1+5,Fireball:8d6,1d4+2` — restores the saved "quick roll"
+  chips, optionally with names. The Save button adds the current notation (and
+  opens a renamer so you can label it); names and list both live in the URL,
+  so a configured embed keeps its quick rolls across reloads. Copy the URL out
+  of the embed to share it.
 - Without params the app starts empty with the input focused.
 
 Note: Notion renders embeds in a frame; because each Notion page load creates a
