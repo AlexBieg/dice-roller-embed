@@ -1,5 +1,5 @@
 import { parse, keptFlags } from './dice.js';
-import { extractQuickRolls } from './statblock.js';
+import { splitPages, renderPage, injectDiceChips } from './sheet.js';
 import DiceBox from './vendor/dice-box.es.min.js';
 
 const form = document.getElementById('roll-form');
@@ -12,11 +12,13 @@ const historyList = document.getElementById('history');
 const saveButton = document.getElementById('save-button');
 const savedSection = document.getElementById('quick-rolls');
 const savedList = document.getElementById('saved-list');
-const importToggle = document.getElementById('import-toggle');
-const importPanel = document.getElementById('import-panel');
-const importText = document.getElementById('import-text');
-const importButton = document.getElementById('import-button');
-const importHint = document.getElementById('import-hint');
+const sheetToggle = document.getElementById('sheet-toggle');
+const sheetPanel = document.getElementById('sheet-panel');
+const sheetText = document.getElementById('sheet-text');
+const sheetCount = document.getElementById('sheet-count');
+const sheetRenderBtn = document.getElementById('sheet-render');
+const sheetClearBtn = document.getElementById('sheet-clear');
+const sheetDisplay = document.getElementById('sheet-display');
 
 const HISTORY_LIMIT = 8;
 
@@ -415,47 +417,93 @@ saveButton.addEventListener('click', () => {
   renderSaved(notation);
 });
 
-// --- stat block import --------------------------------------------------------
+// --- sheet (rendered markdown with dice chips) --------------------------------
 
-importToggle.addEventListener('click', () => {
-  importPanel.hidden = !importPanel.hidden;
-  if (!importPanel.hidden) importText.focus();
+sheetToggle.addEventListener('click', () => {
+  const showing = !sheetPanel.hidden || !sheetDisplay.hidden;
+  sheetPanel.hidden = showing;
+  sheetDisplay.hidden = showing || sheetDisplay.childElementCount === 0;
+  if (!showing && !sheetPanel.hidden) sheetText.focus();
 });
 
-importText.addEventListener('input', () => {
-  const rolls = extractQuickRolls(importText.value);
-  importHint.textContent = rolls.length
-    ? `${rolls.length} quick roll${rolls.length === 1 ? '' : 's'} found`
+sheetText.addEventListener('input', () => {
+  const chips = countDice(sheetText.value);
+  sheetCount.textContent = chips
+    ? `${chips} rollable dice expression${chips === 1 ? '' : 's'}`
     : 'No dice found yet';
 });
 
-importButton.addEventListener('click', () => {
-  const found = extractQuickRolls(importText.value);
-  if (found.length === 0) {
-    importHint.textContent = 'No dice found in that text.';
+sheetRenderBtn.addEventListener('click', () => {
+  const markdown = sheetText.value;
+  if (!markdown.trim()) {
+    sheetCount.textContent = 'Paste some markdown first.';
     return;
   }
-  // Merge: keep existing entries, add new notations, respect the cap.
-  const existingNotations = new Set(savedRolls.map((e) => e.notation));
-  let added = 0;
-  let skipped = 0;
-  for (const entry of found) {
-    if (savedRolls.length >= SAVED_LIMIT) { skipped++; continue; }
-    if (existingNotations.has(entry.notation)) { skipped++; continue; }
-    existingNotations.add(entry.notation);
-    savedRolls.push(entry);
-    added++;
-  }
-  writeSavedToUrl(savedRolls);
-  renderSaved();
-  importHint.textContent = added
-    ? `Added ${added} quick roll${added === 1 ? '' : 's'}${skipped ? `, skipped ${skipped}` : ''}`
-    : 'Nothing new to add';
-  if (added) {
-    importText.value = '';
-    importPanel.hidden = true;
-  }
+  renderSheet(markdown);
 });
+
+sheetClearBtn.addEventListener('click', () => {
+  sheetDisplay.hidden = true;
+  sheetDisplay.textContent = '';
+  sheetPanel.hidden = false;
+  sheetClearBtn.hidden = true;
+  sheetText.focus();
+});
+
+/**
+ * Render the pasted markdown into parchment pages with rollable dice chips.
+ * Each \page-separated chunk becomes its own .sheet-page block.
+ */
+function renderSheet(markdown) {
+  const { pages } = splitPages(markdown);
+  sheetDisplay.textContent = '';
+
+  pages.forEach((pageText) => {
+    const page = document.createElement('div');
+    page.className = 'sheet-page';
+    page.innerHTML = renderPage(pageText);
+    injectDiceChips(page, rollFromSheet);
+    // A column break implies the author wants the newspaper layout.
+    if (page.querySelector('.columnSplit')) page.dataset.cols = '2';
+    sheetDisplay.appendChild(page);
+  });
+
+  const chips = sheetDisplay.querySelectorAll('.sheet-die').length;
+  sheetDisplay.hidden = false;
+  sheetPanel.hidden = true;
+  sheetClearBtn.hidden = false;
+  sheetCount.textContent = chips
+    ? `${chips} rollable dice — click one to roll it`
+    : 'No dice expressions found in that sheet';
+  sheetDisplay.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/** Roll from a sheet chip: same flow as the main input, highlight the chip. */
+function rollFromSheet(notation, chip) {
+  input.value = notation;
+  doRoll(notation);
+  for (const other of sheetDisplay.querySelectorAll('.sheet-die.last-rolled')) {
+    other.classList.remove('last-rolled');
+  }
+  chip.classList.add('last-rolled');
+}
+
+/** Count rollable dice expressions in raw markdown (preview hint). */
+function countDice(markdown) {
+  const re = /(\d*\s*d\s*\d+(?:\s*(?:kh|kl)\s*\d+)?(?:\s*[+-]\s*\d+)?)/gi;
+  let count = 0;
+  let m;
+  while ((m = re.exec(markdown)) !== null) {
+    const notation = m[0].replace(/\s+/g, '');
+    try {
+      parse(notation);
+      count++;
+    } catch {
+      /* not a valid expression */
+    }
+  }
+  return count;
+}
 
 // --- rolling ----------------------------------------------------------------
 

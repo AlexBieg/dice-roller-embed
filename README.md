@@ -45,15 +45,16 @@ https://<user>.github.io/dice-roller/?d=1d4+2
   of the embed to share it.
 - Without params the app starts empty with the input focused.
 
-## Importing a stat block
+## Importing a sheet (Homebrewery v3)
 
-"Import stat block" under the input opens a textarea: paste a monster stat
-block or character-sheet lines and every dice expression in it becomes a named
-quick roll — `+8 to hit` turns into a `1d20+8` attack roll, `19 (2d10 + 8)
-piercing damage` into `2d10+8`, and action headers (`Bite.`, `Fire Breath
-(Recharge 5-6).`) name the chips. The panel previews how many rolls it found
-as you paste; importing merges them into your quick rolls (existing entries
-and the 12-chip cap are respected) and syncs the URL as usual.
+"📜 Sheet" under the input opens a markdown editor: paste a Homebrewery v3
+brew (or any markdown stat block) and hit **Render sheet**. It renders as a
+parchment page — headings, tables, `\page` splits into separate pages,
+`\column` turning on the two-column newspaper layout, `{{...}}` variables
+stripped — and every valid dice expression in the text (`2d10 + 8`, `18d6`,
+`1d20+5`, `4d6kh3`) becomes a highlighted chip you can click to roll. The
+last chip you rolled stays marked. The sheet is rendered from untrusted
+paste, so scripts, event handlers and `javascript:` URLs are stripped.
 
 Note: Notion renders embeds in a frame; because each Notion page load creates a
 fresh embed, `?d=...` rolls fresh dice each time the page is opened — that's

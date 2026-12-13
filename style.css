@@ -219,21 +219,31 @@ body {
   outline: none;
 }
 
-.import-toggle {
-  margin-top: 10px;
-  padding: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-  background: none;
-  border: none;
+.sheet-tools {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.sheet-toggle {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #333848;
+  border-radius: 10px;
   cursor: pointer;
 }
 
-.import-toggle:hover { color: var(--accent-hover); }
+.sheet-toggle:hover { border-color: var(--accent); }
 
-.import-panel { margin-top: 10px; }
+.sheet-tools-hint { font-size: 0.8rem; color: var(--muted); }
 
-.import-text {
+.sheet-panel { margin-top: 12px; }
+
+.sheet-text {
   width: 100%;
   padding: 10px 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -244,22 +254,22 @@ body {
   border-radius: 10px;
   outline: none;
   resize: vertical;
-  min-height: 120px;
+  min-height: 160px;
 }
 
-.import-text:focus { border-color: var(--accent); }
+.sheet-text:focus { border-color: var(--accent); }
 
-.import-actions {
+.sheet-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-top: 8px;
 }
 
-.import-hint { font-size: 0.85rem; color: var(--muted); }
+.sheet-count { font-size: 0.85rem; color: var(--muted); }
+.sheet-spacer { flex: 1; }
 
-.import-button {
+.sheet-render {
   padding: 8px 14px;
   font-size: 0.9rem;
   font-weight: 600;
@@ -270,7 +280,96 @@ body {
   cursor: pointer;
 }
 
-.import-button:hover { background: var(--accent-hover); }
+.sheet-render:hover { background: var(--accent-hover); }
+
+.sheet-clear {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid #333848;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sheet-clear:hover { color: var(--text); border-color: var(--accent); }
+
+/* Rendered sheet: parchment page, serif text, optional two columns. */
+.sheet-display { margin-top: 18px; }
+
+.sheet-page {
+  padding: 24px 28px;
+  background: #efe3c4;
+  color: #1d1a15;
+  border: 1px solid #c9b68b;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  line-height: 1.45;
+}
+
+.sheet-display[data-cols="2"] .sheet-page {
+  column-count: 2;
+  column-gap: 28px;
+}
+
+.sheet-page h1, .sheet-page h2, .sheet-page h3 {
+  font-family: inherit;
+  color: #58180d;
+  margin: 0.6em 0 0.25em;
+  line-height: 1.2;
+}
+
+.sheet-page h1 { font-size: 1.5rem; border-bottom: 2px solid #58180d; padding-bottom: 2px; }
+.sheet-page h2 { font-size: 1.25rem; border-bottom: 1.5px solid #58180d; padding-bottom: 1px; }
+.sheet-page h3 { font-size: 1.05rem; color: #58180d; }
+
+.sheet-page p { margin: 0.45em 0; }
+.sheet-page em { color: #4e412e; }
+.sheet-page strong { color: #1d1a15; }
+.sheet-page hr { border: none; border-top: 1px solid #b8a278; margin: 0.8em 0; }
+.sheet-page ul, .sheet-page ol { margin: 0.4em 0; padding-left: 1.4em; }
+.sheet-page table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6em 0;
+  font-size: 0.92em;
+}
+.sheet-page th, .sheet-page td {
+  padding: 3px 6px;
+  border: 1px solid #c9b68b;
+  text-align: left;
+}
+.sheet-page th { background: #e4d4ae; color: #58180d; }
+.sheet-page .columnSplit { column-span: all; border-top: 1px dashed #c9b68b; margin: 8px 0; }
+
+/* Dice chips inside the rendered sheet: look rollable. */
+.sheet-page .sheet-die {
+  display: inline-block;
+  padding: 0 5px;
+  margin: 0 1px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  font-weight: 600;
+  color: #3d2c14;
+  background: #e0cb96;
+  border: 1px solid #a8925e;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sheet-page .sheet-die:hover {
+  background: #d4b876;
+  border-color: #58180d;
+  box-shadow: 0 0 4px rgba(88, 24, 13, 0.4);
+}
+
+/* The last roll's result shows right where it was rolled. */
+.sheet-page .sheet-die.last-rolled {
+  background: #58180d;
+  color: #efe3c4;
+  border-color: #58180d;
+}
 
 .error {
   margin: 10px 2px 0;

@@ -33,21 +33,37 @@
         <button type="submit" class="roll-button">Roll</button>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
-      <button type="button" id="import-toggle" class="import-toggle">Import stat block</button>
-      <div id="import-panel" class="import-panel" hidden>
-        <textarea
-          id="import-text"
-          class="import-text"
-          rows="7"
-          placeholder="Paste a monster stat block or character sheet lines here — dice rolls and to-hit bonuses become quick rolls."
-          aria-label="Stat block text"
-        ></textarea>
-        <div class="import-actions">
-          <span id="import-hint" class="import-hint"></span>
-          <button type="button" id="import-button" class="import-button">Import quick rolls</button>
-        </div>
-      </div>
     </form>
+
+    <div class="sheet-tools">
+      <button type="button" id="sheet-toggle" class="sheet-toggle">📜 Sheet</button>
+      <span class="sheet-tools-hint">paste a Homebrewery stat block, roll its dice right in the page</span>
+    </div>
+
+    <section id="sheet-panel" class="sheet-panel" hidden>
+      <textarea
+        id="sheet-text"
+        class="sheet-text"
+        rows="9"
+        spellcheck="false"
+        placeholder="Paste Homebrewery v3 markdown here — e.g.
+
+## Adult Red Dragon
+_Large dragon, chaotic evil_
+
+**Bite.** _Melee Weapon Attack:_ +14 to hit, reach 15 ft.
+Hit: 19 (2d10 + 8) piercing damage, plus 7 (2d6) fire damage."
+        aria-label="Markdown source"
+      ></textarea>
+      <div class="sheet-actions">
+        <span id="sheet-count" class="sheet-count"></span>
+        <span class="sheet-spacer"></span>
+        <button type="button" id="sheet-render" class="sheet-render">Render sheet</button>
+        <button type="button" id="sheet-clear" class="sheet-clear" hidden>Back to editor</button>
+      </div>
+    </section>
+
+    <section id="sheet-display" class="sheet-display" hidden></section>
 
     <section id="result" class="result" hidden aria-live="polite">
       <div id="equation" class="equation"></div>
