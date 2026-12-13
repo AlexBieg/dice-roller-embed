@@ -409,16 +409,15 @@ body {
   font-size: 0.85em;
 }
 
-/* Advantage / disadvantage, revealed on hover: small labelled buttons
-   floating above and below the chip, centred on it. Hidden until hover so
-   parchment stays clean; the page wrapper is overflow: visible so they can
-   overhang the line, and they only exist while hovered. */
+/* Advantage / disadvantage, shown only while shift is held and the chip is
+   hovered: small labelled buttons stacked below the chip, left-aligned to
+   its edge. A keydown/keyup listener in app.js toggles body.shift-hover;
+   the buttons are display: none otherwise, so parchment stays clean. */
 .page .sheet-die-adv,
 .page .sheet-die-dis {
   display: none;
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
   padding: 0 6px;
   background: #e0cb96;
   border: 1px solid #a8925e;
@@ -434,11 +433,11 @@ body {
   z-index: 3;
 }
 
-.page .sheet-die-adv { bottom: calc(100% + 2px); }
-.page .sheet-die-dis { top: calc(100% + 2px); }
+.page .sheet-die-adv { top: calc(100% + 2px); }
+.page .sheet-die-dis { top: calc(100% + 2px + 1.2em); }
 
-.page .sheet-die:hover .sheet-die-adv,
-.page .sheet-die:hover .sheet-die-dis {
+body.shift-hover .page .sheet-die:hover .sheet-die-adv,
+body.shift-hover .page .sheet-die:hover .sheet-die-dis {
   display: inline-block;
 }
 

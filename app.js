@@ -613,6 +613,20 @@ function countRollables(markdown) {
   return findRollables(markdown).length;
 }
 
+// Advantage/disadvantage buttons on sheet chips appear only while Shift is
+// held (CSS gates them on body.shift-hover + chip hover), so an accidental
+// hover never sprouts buttons over the text.
+function setShiftHover(down) {
+  document.body.classList.toggle('shift-hover', down);
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Shift') setShiftHover(true);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'Shift') setShiftHover(false);
+});
+window.addEventListener('blur', () => setShiftHover(false));
+
 // --- rolling ----------------------------------------------------------------
 
 form.addEventListener('submit', (e) => {

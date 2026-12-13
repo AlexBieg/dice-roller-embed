@@ -176,10 +176,10 @@ export function findRollables(text) {
  * bare modifier) in a clickable chip. Returns the number of chips created.
  *
  * Each chip is a wrapper holding the plain roll plus two extra buttons that
- * appear on hover: ▲ above the chip rolls the expression with advantage
- * (every d20 becomes 2d20kh1), ▼ below with disadvantage (2d20kl1). onRoll
- * receives the notation and the chip's main button, so the app can highlight
- * what was rolled.
+ * appear only while shift-hovers the chip: "adv ▲" and "dis ▼" stack below
+ * it — advantage rolls every d20 as 2d20kh1, disadvantage as 2d20kl1.
+ * onRoll receives the notation and the chip's main button, so the app can
+ * highlight what was rolled.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;
@@ -216,9 +216,9 @@ export function injectDiceChips(root, onRoll) {
       roll.addEventListener('click', () => onRoll(r.notation, chip));
       chip.appendChild(roll);
 
-      // Advantage / disadvantage: two small buttons floating above and below
-      // the chip on hover, labelled adv ▲ and dis ▼. The keep flag travels
-      // as the third argument, not in the notation.
+      // Advantage / disadvantage: small labelled buttons stacked below the
+      // chip, shown only on shift-hover (CSS :hover + body.shift key gate).
+      // The keep flag travels as the third argument, not in the notation.
       const adv = document.createElement('button');
       adv.type = 'button';
       adv.className = 'sheet-die-adv';
