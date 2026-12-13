@@ -154,11 +154,54 @@ function isVariableTag(inner) {
 }
 
 /**
- * Dice expressions we look for in rendered text. Matches a full term chain:
- * 2d10+8, 1d20+5, 4d6kh3, 2d20kl1, d8-1. Uses dice.js's own parse() for
- * validation, so chips and the manual input accept exactly the same syntax.
+ * Everything rollable in a piece of text, in order:
+ *   - dice expressions: 2d10+8, d20, 4d6kh3 (validated by dice.js parse())
+ *   - standalone signed modifiers: "+6" in "+6 to hit", "(+4)" in "18 (+4)"
+ *     — these roll 1d20 + the modifier.
+ * Guarded against ranges ("5-6"), decimals ("v4.5") and dice tails
+ * ("+4d6" is a 4d6, not a modifier).
  */
-const DICE_EXPR_RE = /(\d*\s*d\s*\d+(?:\s*(?:kh|kl)\s*\d+)?(?:\s*[+-]\s*\d+)?)/gi;
+const DICE_RE_SRC = '\\d*\\s*d\\s*\\d+(?:\\s*(?:kh|kl)\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?';
+const MOD_RE_SRC = '[+-]\\s*\\d+(?!\\s*d\\s*\\d)';
+const ROLLABLE_RE = new RegExp(`(?<dice>${DICE_RE_SRC})|(?<mod>${MOD_RE_SRC})`, 'gi');
+
+/**
+ * Find rollable expressions in text. Returns matches in order:
+ * { index, length, notation, label } — label is what the chip displays
+ * (the original text), notation is what it rolls.
+ */
+export function findRollables(text) {
+  const out = [];
+  ROLLABLE_RE.lastIndex = 0;
+  let m;
+  while ((m = ROLLABLE_RE.exec(text)) !== null) {
+    if (m.groups.dice !== undefined) {
+      const notation = m.groups.dice.replace(/\s+/g, '');
+      try {
+        parse(notation);
+      } catch {
+        continue;
+      }
+      // "d20" glued to a word (Ad20) is not a die.
+      const before = text.slice(Math.max(0, m.index - 1), m.index);
+      if (/[a-z0-9]/i.test(before)) continue;
+      out.push({ index: m.index, length: m[0].length, notation, label: notation });
+    } else {
+      // Standalone modifier → a d20 roll. The sign must not trail a digit,
+      // letter or dot (range "5-6", version "4.5", table "d20+5" tails).
+      const before = text.slice(Math.max(0, m.index - 1), m.index);
+      if (/[a-z0-9.]/i.test(before)) continue;
+      const signed = m.groups.mod.replace(/\s+/g, '');
+      out.push({
+        index: m.index,
+        length: m[0].length,
+        notation: `1d20${signed}`,
+        label: signed,
+      });
+    }
+  }
+  return out;
+}
 
 /**
  * Render one page of Homebrewery-flavored markdown, with dice chips injected.
@@ -193,8 +236,8 @@ function renderInnerMarkdown(html) {
 }
 
 /**
- * Walk a rendered DOM subtree and wrap dice expressions in clickable chips.
- * Returns the number of chips created.
+ * Walk a rendered DOM subtree and wrap every rollable expression (dice or
+ * bare modifier) in a clickable chip. Returns the number of chips created.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;
@@ -214,36 +257,23 @@ export function injectDiceChips(root, onRoll) {
 
   for (const node of targets) {
     const text = node.nodeValue;
-    DICE_EXPR_RE.lastIndex = 0;
-    if (!DICE_EXPR_RE.test(text)) continue;
-    DICE_EXPR_RE.lastIndex = 0;
+    const rollables = findRollables(text);
+    if (rollables.length === 0) continue;
 
     const frag = document.createDocumentFragment();
     let last = 0;
-    let m;
-    while ((m = DICE_EXPR_RE.exec(text)) !== null) {
-      const notation = m[0].replace(/\s+/g, '');
-      try {
-        parse(notation); // validate with the same parser as manual rolls
-      } catch {
-        continue;
-      }
-      // Skip things that are probably not dice ("d20" inside a word, etc.).
-      const before = text.slice(Math.max(0, m.index - 1), m.index);
-      if (/[a-z0-9]/i.test(before)) continue;
-
-      frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+    for (const r of rollables) {
+      frag.appendChild(document.createTextNode(text.slice(last, r.index)));
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'sheet-die';
-      chip.textContent = notation;
-      chip.title = `Roll ${notation}`;
-      chip.addEventListener('click', () => onRoll(notation, chip));
+      chip.textContent = r.label;
+      chip.title = `Roll ${r.notation}`;
+      chip.addEventListener('click', () => onRoll(r.notation, chip));
       frag.appendChild(chip);
-      last = m.index + m[0].length;
+      last = r.index + r.length;
       count++;
     }
-    if (count === 0 && !frag.childNodes.length) continue;
     frag.appendChild(document.createTextNode(text.slice(last)));
     node.parentNode.replaceChild(frag, node);
   }

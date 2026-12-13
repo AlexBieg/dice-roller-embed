@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPages, renderPage, processStyleTags } from '../sheet.js';
+import { splitPages, renderPage, processStyleTags, findRollables } from '../sheet.js';
 
 test('plain markdown renders headings and emphasis', () => {
   const html = renderPage('## Red Dragon\n_Large dragon, chaotic evil_\n\n**Bite.** +14 to hit.');
@@ -92,4 +92,49 @@ test('processStyleTags parsing', () => {
   assert.deepEqual(t.classes, ['monster', 'wide']);
   assert.equal(t.styles.color, 'red');
   assert.equal(t.styles.width, '50%');
+});
+
+test('bare modifiers become d20 rolls', () => {
+  const hits = findRollables('+6 to hit, reach 5 ft.');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].notation, '1d20+6');
+  assert.equal(hits[0].label, '+6');
+});
+
+test('parenthesized ability modifiers roll too', () => {
+  const hits = findRollables('18 (+4)');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].notation, '1d20+4');
+});
+
+test('negative modifiers roll d20 minus', () => {
+  const hits = findRollables('9 (-1)');
+  assert.equal(hits[0].notation, '1d20-1');
+});
+
+test('ranges and versions are not modifiers', () => {
+  assert.equal(findRollables('Recharge 5-6').length, 0);
+  assert.equal(findRollables('version 4.5').length, 0);
+  assert.equal(findRollables('DC 21').length, 0);
+  assert.equal(findRollables('reach 15 ft.').length, 0);
+});
+
+test('a dice tail is a die, not a modifier', () => {
+  // "2d6 + 4" is one dice expression, not a 2d6 plus a bare +4.
+  const hits = findRollables('11 (2d6 + 4) bludgeoning');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].notation, '2d6+4');
+});
+
+test('mixed dice and modifiers found together in order', () => {
+  const hits = findRollables('*Melee Weapon Attack:* +6 to hit. *Hit:* 11 (2d6 + 4) damage.');
+  assert.equal(hits.length, 2);
+  assert.equal(hits[0].notation, '1d20+6');
+  assert.equal(hits[1].notation, '2d6+4');
+});
+
+test('ability table row modifiers all found', () => {
+  const hits = findRollables('|18 (+4)|14 (+2)|9 (-1)|');
+  assert.equal(hits.length, 3);
+  assert.deepEqual(hits.map((h) => h.notation), ['1d20+4', '1d20+2', '1d20-1']);
 });

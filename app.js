@@ -1,5 +1,5 @@
 import { parse, keptFlags } from './dice.js';
-import { splitPages, renderPage, injectDiceChips } from './sheet.js';
+import { splitPages, renderPage, injectDiceChips, findRollables } from './sheet.js';
 import DiceBox from './vendor/dice-box.es.min.js';
 
 const form = document.getElementById('roll-form');
@@ -427,7 +427,7 @@ sheetToggle.addEventListener('click', () => {
 });
 
 sheetText.addEventListener('input', () => {
-  const chips = countDice(sheetText.value);
+  const chips = countRollables(sheetText.value);
   sheetCount.textContent = chips
     ? `${chips} rollable dice expression${chips === 1 ? '' : 's'}`
     : 'No dice found yet';
@@ -488,21 +488,9 @@ function rollFromSheet(notation, chip) {
   chip.classList.add('last-rolled');
 }
 
-/** Count rollable dice expressions in raw markdown (preview hint). */
-function countDice(markdown) {
-  const re = /(\d*\s*d\s*\d+(?:\s*(?:kh|kl)\s*\d+)?(?:\s*[+-]\s*\d+)?)/gi;
-  let count = 0;
-  let m;
-  while ((m = re.exec(markdown)) !== null) {
-    const notation = m[0].replace(/\s+/g, '');
-    try {
-      parse(notation);
-      count++;
-    } catch {
-      /* not a valid expression */
-    }
-  }
-  return count;
+/** Count rollable expressions in raw markdown (preview hint). */
+function countRollables(markdown) {
+  return findRollables(markdown).length;
 }
 
 // --- rolling ----------------------------------------------------------------
