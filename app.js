@@ -487,7 +487,8 @@ sheetClearBtn.addEventListener('click', () => {
 
 /**
  * Render the pasted markdown into parchment pages with rollable dice chips.
- * Each \page-separated chunk becomes its own .sheet-page block.
+ * Each \page-separated chunk becomes its own page, wrapped exactly as the
+ * Homebrewery site wraps it (.page > .columnWrapper) so their theme applies.
  */
 function renderSheet(markdown) {
   sheetDisplay.textContent = '';
@@ -496,11 +497,13 @@ function renderSheet(markdown) {
   const { pages } = splitPages(markdown);
   pages.forEach((pageText, idx) => {
     const page = document.createElement('div');
-    page.className = 'sheet-page';
-    page.innerHTML = renderPage(pageText, idx);
+    page.className = 'page';
+    page.id = `p${idx + 1}`;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'columnWrapper';
+    wrapper.innerHTML = renderPage(pageText, idx);
+    page.appendChild(wrapper);
     injectDiceChips(page, rollFromSheet);
-    // A column break implies the author wants the newspaper layout.
-    if (page.querySelector('.columnSplit')) page.dataset.cols = '2';
     sheetDisplay.appendChild(page);
   });
 

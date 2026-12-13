@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dice Roller</title>
   <meta name="description" content="A simple dice roller for tabletop games. Understands notation like 1d4+2.">
+  <!-- Homebrewery's own V3 5e PHB theme (Blank + 5ePHB), vendored by
+       scripts/vendor-homebrewery-theme.mjs. Ahead of style.css so ours wins. -->
+  <link rel="stylesheet" href="vendor/homebrewery/theme.css">
   <link rel="stylesheet" href="style.css">
-  <!-- Homebrewery's actual renderer (marked-hbfm bundled to an IIFE) -->
+  <!-- Homebrewery's actual renderer (marked-hbfm bundled to an IIFE that sets
+       globalThis.hbfm). A classic script, so it runs before the app module. -->
   <script src="vendor/hbfm.js"></script>
   <script type="module" src="app.js"></script>
 </head>

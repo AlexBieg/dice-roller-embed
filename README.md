@@ -54,13 +54,27 @@ https://<user>.github.io/dice-roller/?d=1d4+2
 ## Importing a sheet (Homebrewery v3)
 
 "📜 Sheet" under the input opens a markdown editor: paste a Homebrewery v3
-brew (or any markdown stat block) and hit **Render sheet**. It renders as a
-parchment page — headings, tables, `\page` splits into separate pages,
-`\column` turning on the two-column newspaper layout, `{{...}}` variables
-stripped — and every valid dice expression in the text (`2d10 + 8`, `18d6`,
+brew (or any markdown stat block) and hit **Render sheet**. The markdown is
+rendered by Homebrewery's own renderer — `vendor/hbfm.js` is
+[marked-hbfm](https://github.com/naturalcrit/homebrewery) (the library the
+Homebrewery site runs) bundled with its marked extensions, so mustache
+blocks/spans, `Label :: value` stat lines, lone-`:` spacers, `\column`
+breaks, tables and the rest behave exactly as they do there; this app has no
+renderer of its own. The only thing done here is splitting the brew on `\page`
+(their site renders one page at a time). Pages are styled by Homebrewery's own
+V3 5e PHB theme (`vendor/homebrewery/`, MIT; Blank + 5ePHB compiled from their
+Less sources by `scripts/vendor-homebrewery-theme.mjs`, which you can re-run
+against a fresh checkout to update it) and wrapped in the same
+`.page > .columnWrapper` markup their site uses (their selectors need it).
+Only the content is shown, not the printed page: our CSS strips `.page` down
+to a transparent, full-width wrapper (no parchment, fixed Letter size or
+footer), so a `{{monster,frame}}` block renders as just its framed card.
+Watercolor stain masks are not vendored, so that optional effect is absent.
+Every valid dice expression in the text (`2d10 + 8`, `18d6`,
 `1d20+5`, `4d6kh3`) becomes a highlighted chip you can click to roll. The
 last chip you rolled stays marked. The sheet is rendered from untrusted
-paste, so scripts, event handlers and `javascript:` URLs are stripped.
+paste, so scripts, styles, event handlers and `javascript:` URLs are stripped
+from the output (so a brew's own `<style>` blocks do not apply).
 
 Note: Notion renders embeds in a frame; because each Notion page load creates a
 fresh embed, `?d=...` rolls fresh dice each time the page is opened — that's

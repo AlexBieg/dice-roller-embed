@@ -1,11 +1,15 @@
 // Sheet rendering tests. Run: node --test test/sheet.test.mjs
-// Node has no DOM, so these cover the pure parts: page splitting, column
-// breaks, mustache stripping and markdown rendering. injectDiceChips needs a
-// DOM and is exercised in the browser.
+// Node has no DOM, so these cover the pure parts: page splitting, rendering
+// through Homebrewery's own renderer, sanitizing and rollable detection.
+// injectDiceChips needs a DOM and is exercised in the browser.
+//
+// The assertions describe what Homebrewery's renderer (vendor/hbfm.js)
+// produces — we do not second-guess it.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPages, renderPage, processStyleTags, findRollables, encodeSheet, decodeSheet } from '../sheet.js';
+import '../vendor/hbfm.js'; // classic IIFE: sets globalThis.hbfm, like the <script> tag
+import { splitPages, renderPage, findRollables, encodeSheet, decodeSheet } from '../sheet.js';
 
 test('plain markdown renders headings and emphasis', () => {
   const html = renderPage('## Red Dragon\n_Large dragon, chaotic evil_\n\n**Bite.** +14 to hit.');
@@ -30,15 +34,6 @@ test('v2 ===== style page breaks split too', () => {
   const { pages } = splitPages('intro\n======\nstats');
   assert.equal(pages.length, 2);
   assert.ok(pages[1].includes('stats'));
-});
-
-test('mustache variables are stripped', () => {
-  const { pages } = splitPages('{{name=Adult Red Dragon}}\n# {{name}}\nSome text.');
-  assert.equal(pages.length, 1);
-  // Stripping happens at render time now (expandMustaches), not in splitPages.
-  const html = renderPage(pages[0]);
-  assert.ok(!html.includes('{{'), html);
-  assert.ok(html.includes('Some text.'), html);
 });
 
 test('tables render (GFM)', () => {
@@ -80,18 +75,10 @@ test('mustache inline span styles text', () => {
   assert.ok(html.includes('burning text'), html);
 });
 
-test('mustache variable definitions are dropped', () => {
+test('no raw mustache braces leak through', () => {
   const html = renderPage('{{name=Red Dragon}}\n\nHello, {{name}}!');
   assert.ok(!html.includes('{{'), html);
   assert.ok(html.includes('Hello,'), html);
-});
-
-test('processStyleTags parsing', () => {
-  const t = processStyleTags('monster,wide,#myblock,color: red,width:50%');
-  assert.equal(t.id, 'myblock');
-  assert.deepEqual(t.classes, ['monster', 'wide']);
-  assert.equal(t.styles.color, 'red');
-  assert.equal(t.styles.width, '50%');
 });
 
 test('bare modifiers become d20 rolls', () => {
@@ -164,14 +151,21 @@ test('a lone colon is a vertical spacer', () => {
   assert.ok(!html.includes('<p>:</p>'), html);
 });
 
-test('glued and single colons are untouched', () => {
-  const html = renderPage('Cost: 5 gold\nLabel:: value');
-  assert.ok(!html.includes('<dl>'), html);
-  assert.ok(html.includes('Cost: 5 gold'), html);
+test('a single colon is plain text; glued :: is still a stat line', () => {
+  // Homebrewery's dl extension accepts "Label:: value" too (our old
+  // reimplementation wrongly required spaces on both sides).
+  assert.ok(!renderPage('Cost: 5 gold').includes('<dl>'));
+  const html = renderPage('Label:: value');
+  assert.ok(html.includes('<dl><dt>Label</dt><dd>value</dd>'), html);
+});
+
+test('stacked lone colons give one spacer each', () => {
+  const html = renderPage('one\n:\n:\n\ntwo');
+  assert.equal(html.split("class='blank'").length - 1, 2, html);
 });
 
 test('mid-sentence :: is a stat line, matching homebrewery', () => {
-  // Their renderer also treats any " :: " as a dl — verified against hbfm.
+  // Their renderer treats any " :: " as a dl.
   const html = renderPage('See https://x :: y');
   assert.ok(html.includes('<dl>'), html);
 });

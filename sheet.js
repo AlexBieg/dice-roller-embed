@@ -1,21 +1,35 @@
 // Sheet rendering: Homebrewery v3 brews → HTML with clickable dice chips.
 //
-// Rendering is delegated to Homebrewery's own renderer when available:
-// index.html loads vendor/hbfm.js (marked-hbfm bundled to an IIFE that sets
-// globalThis.hbfm). That gets every v3 feature right — mustache blocks and
-// spans, stat lines (:: definition lists), lone-colon spacers, variables,
-// GFM tables, smartypants, sub/superscript, emoji tags — because it is the
-// same code the Homebrewery site runs. When that script fails to load (e.g.
-// offline file:// use), we fall back to the local marked-based renderer,
-// which covers the common subset.
+// Rendering is Homebrewery's own renderer (vendor/hbfm.js: marked-hbfm, the
+// exact npm library the Homebrewery site runs, bundled to an IIFE that sets
+// globalThis.hbfm), and none of ours. Every v3 feature comes out right by
+// construction (mustache blocks and spans, stat lines as definition lists,
+// lone-colon spacers, variables, \column splits, GFM tables, smartypants,
+// sub/superscript) because it is the same code the site runs. The one thing
+// it does not do is split \page — their site feeds it one page at a time — so
+// splitPages() cuts the brew into pages first and renderPage() renders each.
+// Rendered HTML is still sanitized before display (paste is untrusted
+// input), which also strips the custom <style> blocks brews may carry.
 //
 // Dice chips are injected into the rendered DOM afterwards: every valid dice
 // expression and bare modifier becomes a clickable chip.
 
-import { marked } from './vendor/marked.esm.js';
 import { parse } from './dice.js';
 
-marked.setOptions({ gfm: true, breaks: true });
+/**
+ * Homebrewery's renderer. vendor/hbfm.js is a classic-script IIFE that sets
+ * globalThis.hbfm, so index.html loads it with a plain <script> tag before the
+ * app module (tests import it for the same side effect). There is deliberately
+ * no fallback: a missing renderer is a load error, not something to paper
+ * over with a second implementation.
+ */
+function homebrewery() {
+  const hbfm = globalThis.hbfm;
+  if (!hbfm?.render) {
+    throw new Error('Homebrewery renderer (vendor/hbfm.js) did not load');
+  }
+  return hbfm;
+}
 
 // --- share links: deflate-raw + base64url ------------------------------------
 //
@@ -67,11 +81,14 @@ function b64UrlToBytes(b64) {
 }
 
 /**
- * Homebrewery's renderer, when vendor/hbfm.js loaded. Their render() takes
- * (brewText, pageNumber) and handles \page and \column internally.
+ * Render one page of brew text to HTML with Homebrewery's own renderer.
+ * @param {string} pageText one \page-split chunk
+ * @param {number} pageNumber 0-based page index (their renderer numbers
+ *   headings by it)
+ * @returns {string} sanitized HTML
  */
-function nativeRenderer() {
-  return typeof globalThis !== 'undefined' ? globalThis.hbfm : undefined;
+export function renderPage(pageText, pageNumber = 0) {
+  return sanitizeSheetHtml(homebrewery().render(pageText, pageNumber));
 }
 
 /**
@@ -90,33 +107,7 @@ export function sanitizeSheetHtml(html) {
 }
 
 /**
- * Render one page of brew text to HTML, preferring Homebrewery's own
- * renderer and falling back to the local marked pipeline.
- */
-export function renderPage(pageText, pageNumber = 0) {
-  const hbfm = nativeRenderer();
-  if (hbfm?.render) {
-    return sanitizeSheetHtml(hbfm.render(pageText, pageNumber));
-  }
-  return renderPageFallback(pageText);
-}
-
-/**
- * Fallback renderer for when vendor/hbfm.js is unavailable: the local
- * marked-based pipeline covering the common Homebrewery subset.
- */
-function renderPageFallback(pageText) {
-  const withStats = expandStatLines(pageText);
-  const withMustaches = expandMustaches(withStats);
-  const withColumns = withMustaches
-    .replace(/^\\column(?:break)?\s*$/gm, "\n<div class='columnSplit'></div>\n");
-
-  const html = renderInnerMarkdown(marked.parse(withColumns));
-  return sanitizeSheetHtml(html);
-}
-
-/**
- * Preprocess Homebrewery markup into plain markdown + page/column hints.
+ * Cut a brew into pages (their renderer handles one page at a time).
  * Returns { pages: string[] } — one entry per \page-separated chunk.
  */
 export function splitPages(text) {
@@ -128,112 +119,6 @@ export function splitPages(text) {
     .map((p) => p.replace(/^\\page(?:break)?[^>\n]*\n?/, '').trim())
     .filter((p) => p.length > 0);
   return { pages: pages.length ? pages : [String(text ?? '').trim()] };
-}
-
-/**
- * Parse a Homebrewery mustache tag list ("monster,frame,#myid,color: red,
- * data-x=1") into id/classes/styles/attributes, following marked-hbfm's
- * processStyleTags: tags starting with # are ids, tags with : are styles,
- * tags with = are attributes, everything else is a class.
- */
-export function processStyleTags(tagStr) {
-  // Tags are comma-separated. A tag may be a bare word (class), start with #
-  // (id), or contain : or = (style / attribute). Values may be quoted.
-  const tags = [];
-  for (const chunk of tagStr.split(',')) {
-    const t = chunk.trim();
-    if (t) tags.push(t);
-  }
-  let id = null;
-  const classes = [];
-  const styles = {};
-  const attributes = {};
-  for (const raw of tags) {
-    if (raw.startsWith('#')) {
-      if (!id) id = raw.slice(1);
-    } else if (raw.includes('=')) {
-      const idx = raw.indexOf('=');
-      const key = raw.slice(0, idx).trim();
-      const value = raw.slice(idx + 1).replace(/"/g, '').trim();
-      if (key && !['class', 'style', 'id'].includes(key)) attributes[key] = value;
-    } else if (raw.includes(':')) {
-      const idx = raw.indexOf(':');
-      const key = raw.slice(0, idx).trim();
-      const value = raw.slice(idx + 1).replace(/"?([^"]*)"?/g, '$1').trim();
-      if (key) styles[key] = value;
-    } else if (raw) {
-      classes.push(raw.trim());
-    }
-  }
-  return { id, classes, styles, attributes };
-}
-
-function styleTagHtml(tagStr, tag) {
-  const { id, classes, styles, attributes } = processStyleTags(tagStr);
-  const parts = [`<${tag}`];
-  const cls = ['block', ...classes].filter(Boolean).join(' ').trim();
-  if (cls) parts.push(` class="${cls}"`);
-  if (id) parts.push(` id="${id}"`);
-  if (Object.keys(styles).length) {
-    const s = Object.entries(styles).map(([k, v]) => `${k}:${v};`).join(' ');
-    parts.push(` style="${s}"`);
-  }
-  if (Object.keys(attributes).length) {
-    const a = Object.entries(attributes).map(([k, v]) => `${k}="${v}"`).join(' ');
-    parts.push(` ${a}`);
-  }
-  parts.push('>');
-  return parts.join('');
-}
-
-// A mustache block: {{tag line, content on following lines, }} on its own line.
-const MUSTACHE_BLOCK_RE = /^ *{{([^\n}]+)\n([\s\S]*?)\n *}}[ \t]*$/;
-
-/**
- * Convert Homebrewery v3 mustache blocks and spans to plain HTML before
- * markdown rendering, mirroring marked-hbfm's mustacheDivs/mustacheSpans:
- *   {{monster,frame ... content ... }}  → <div class="block monster frame">…
- *   {{color:red text}}                  → <span style="color:red">text</span>
- * Variable definitions ({{name=value}} where the value is on the tag line
- * itself) are dropped, as before.
- */
-export function expandMustaches(text) {
-  // Block form: opening tag alone on a line, content lines, closing }} alone
-  // on its own line. Any single word here is a block class (monster,
-  // descriptive, classTable), never a variable — variables are inline.
-  const blockRe = /^[ \t]*{{([^\n}]+)[ \t]*\n([\s\S]*?)\n[ \t]*}}[ \t]*$/gm;
-  let out = text.replace(blockRe, (m, tagStr, content) => {
-    if (tagStr.includes('=')) return m; // inline variable definition, not a block
-    return `${styleTagHtml(tagStr, 'div')}\n${content}\n</div>`;
-  });
-
-  // Inline span form: {{tag text}} on one line. The tag list runs to the
-  // first space (quoted values may contain spaces), the rest is the content.
-  out = out.replace(/{{([^{}\n]+?)}}/g, (m, inner) => {
-    if (isVariableTag(inner)) return ''; // variable definition/reference, drop
-    const mm = inner.match(/^((?:"[^"]*"|[^,\s])+(?:,(?:"[^"]*"|[^,\s])+)*)(?:\s+([\s\S]*))?$/);
-    if (!mm) return '';
-    const tagStr = mm[1];
-    const content = mm[2] ?? '';
-    const { classes, styles } = processStyleTags(tagStr);
-    const cls = ['inline-block', ...classes].filter(Boolean).join(' ').trim();
-    let html = '<span';
-    if (cls) html += ` class="${cls}"`;
-    if (Object.keys(styles).length) {
-      html += ` style="${Object.entries(styles).map(([k, v]) => `${k}:${v};`).join(' ')}"`;
-    }
-    return `${html}>${content}</span>`;
-  });
-
-  // Bare variable references like {{name}} with no separator at all.
-  out = out.replace(/{{\s*[\w.-]+\s*}}/g, '');
-
-  return out;
-}
-
-/** An inline variable definition or reference: "name", "name=value". */
-function isVariableTag(inner) {
-  return /^[\w.-]+(\s*=\s*\S[\s\S]*)?$/.test(inner.trim());
 }
 
 /**
@@ -284,68 +169,6 @@ export function findRollables(text) {
     }
   }
   return out;
-}
-
-/**
- * Homebrewery stat lines: "Label :: value" renders as a definition list
- * (their hardBreaks/dl extension), not as visible colons. Consecutive
- * stat lines merge into one <dl>. A lone ":" on its own line is a blank
- * spacer (their forcedParagraphBreaks). Applied before markdown parsing.
- */
-export function expandStatLines(text) {
-  const lines = String(text).split('\n');
-  const out = [];
-  let inDl = false;
-
-  const flush = () => {
-    if (inDl) {
-      out.push('</dl>', '');
-      inDl = false;
-    }
-  };
-
-  for (const line of lines) {
-    // Lone colon: vertical spacer, like their .blank div.
-    if (/^\s*:\s*$/.test(line)) {
-      flush();
-      out.push("<div class='blank'></div>", '');
-      continue;
-    }
-
-    // Stat line: content, double colon, value. Colons glued to the label
-    // ("Label:: value") or value ("Label ::value") do not count — must be
-    // " :: " with space on both sides, matching their renderer.
-    const m = line.match(/^(\s*)(\S(?:[^:]|\:(?!:))*?)\s+::\s+(.*)$/);
-    if (m && !line.startsWith('|') && !line.startsWith('#')) {
-      if (!inDl) {
-        out.push('<dl>');
-        inDl = true;
-      }
-      // Label and value carry inline markdown (**bold**, *em*); parse it now
-      // since marked won't parse inside raw HTML lines.
-      out.push(`<dt>${marked.parseInline(m[2])}</dt><dd>${marked.parseInline(m[3])}</dd>`);
-      continue;
-    }
-
-    flush();
-    out.push(line);
-  }
-  flush();
-  return out.join('\n');
-}
-
-/**
- * marked emits our mustache divs as literal HTML blocks; the markdown inside
- * them was not parsed. Find each <div ...>...</div> we generated (they carry
- * the class "block") and re-render its inner content as markdown.
- */
-const BLOCK_DIV_RE = /(<div[^>]*class="[^"]*\bblock\b[^"]*"[^>]*>)([\s\S]*?)(<\/div>)/g;
-
-function renderInnerMarkdown(html) {
-  return html.replace(BLOCK_DIV_RE, (m, open, inner, close) => {
-    const innerHtml = marked.parse(inner);
-    return `${open}${innerHtml}${close}`;
-  });
 }
 
 /**
