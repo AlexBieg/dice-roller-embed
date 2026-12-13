@@ -133,6 +133,19 @@ test('mixed dice and modifiers found together in order', () => {
   assert.equal(hits[1].notation, '2d6+4');
 });
 
+test('single-word mustache blocks are blocks, not variables', () => {
+  // "descriptive" alone would look like a variable reference if the block
+  // form used the inline variable check.
+  const html = renderPage('{{descriptive\n## A Note\nFlowery text.\n}}');
+  assert.ok(html.includes('class="block descriptive"'), html);
+  assert.ok(html.includes('Flowery text.'), html);
+});
+
+test('wide classTable block gets all its tags', () => {
+  const html = renderPage('{{classTable,frame,wide\n## The Fighter\n| L | P |\n|:-:|:-:|\n| 1 | +2 |\n}}');
+  assert.ok(html.includes('class="block classTable frame wide"'), html);
+});
+
 test('ability table row modifiers all found', () => {
   const hits = findRollables('|18 (+4)|14 (+2)|9 (-1)|');
   assert.equal(hits.length, 3);

@@ -117,10 +117,11 @@ const MUSTACHE_BLOCK_RE = /^ *{{([^\n}]+)\n([\s\S]*?)\n *}}[ \t]*$/;
  */
 export function expandMustaches(text) {
   // Block form: opening tag alone on a line, content lines, closing }} alone
-  // on its own line. The opening line carries no }} (that's the inline form).
+  // on its own line. Any single word here is a block class (monster,
+  // descriptive, classTable), never a variable — variables are inline.
   const blockRe = /^[ \t]*{{([^\n}]+)[ \t]*\n([\s\S]*?)\n[ \t]*}}[ \t]*$/gm;
   let out = text.replace(blockRe, (m, tagStr, content) => {
-    if (isVariableTag(tagStr)) return m; // variable definition, not a block
+    if (tagStr.includes('=')) return m; // inline variable definition, not a block
     return `${styleTagHtml(tagStr, 'div')}\n${content}\n</div>`;
   });
 
@@ -148,7 +149,7 @@ export function expandMustaches(text) {
   return out;
 }
 
-/** A variable definition or reference: "name", "name=value" — no styling tags. */
+/** An inline variable definition or reference: "name", "name=value". */
 function isVariableTag(inner) {
   return /^[\w.-]+(\s*=\s*\S[\s\S]*)?$/.test(inner.trim());
 }

@@ -358,7 +358,46 @@ body {
   box-shadow: 1px 4px 14px rgba(0, 0, 0, 0.25);
 }
 
-.sheet-page .block.monster.wide { column-span: all; }
+/* "wide" blocks span all columns of a two-column page. */
+.sheet-page .block.wide,
+.sheet-page .descriptive.wide {
+  column-span: all;
+  margin-bottom: 10px;
+}
+
+/* Homebrewery's .monster.wide actually turns the stat block itself into a
+   balanced two-column layout (useColumns(0.96, balance)) — it does NOT span
+   the page columns. */
+.sheet-page .block.monster.wide {
+  column-span: none;
+  column-count: 2;
+  column-gap: 24px;
+  column-fill: balance;
+}
+
+/* Descriptive boxes ({{descriptive,...}}): the beige inset panel. */
+.sheet-page .block.descriptive {
+  padding: 8px 10px;
+  background: #faf7ea;
+  border: 5px solid #c9a227;
+  box-shadow: 0 0 6px rgba(201, 162, 39, 0.45);
+  margin-bottom: 10px;
+}
+
+.sheet-page .block.descriptive h5 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: #58180d;
+}
+
+/* Class tables ({{classTable,frame,...}}) get the framed look; wide ones
+   span the columns. */
+.sheet-page .block.classTable { margin-bottom: 10px; }
+.sheet-page .block.classTable.frame {
+  padding: 10px;
+  background: #fdf6df;
+  border: 3px double #58180d;
+}
 
 .sheet-page .block.monster h2 {
   margin: 0 0 1px;
