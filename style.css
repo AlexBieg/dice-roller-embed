@@ -434,9 +434,12 @@ body {
   z-index: 3;
 }
 
-/* dis ▼ floats off the chip's left edge, adv ▲ off its right edge. */
-.page .sheet-die-dis { right: calc(100% + 2px); }
-.page .sheet-die-adv { left: calc(100% + 2px); }
+/* dis ▼ floats against the chip's left edge, adv ▲ against its right —
+   flush, not gapped: the buttons are descendants of .sheet-die, so hovering
+   one keeps the chip's :hover alive, but only if the pointer never crosses
+   a no-hover gap on the way (a gap makes the buttons vanish mid-move). */
+.page .sheet-die-dis { right: 100%; }
+.page .sheet-die-adv { left: 100%; }
 
 body.shift-hover .page .sheet-die:hover .sheet-die-dis,
 body.shift-hover .page .sheet-die:hover .sheet-die-adv {
