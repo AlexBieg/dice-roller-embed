@@ -421,10 +421,15 @@ input.addEventListener('input', () => {
 });
 
 /**
- * Roll the given notation and update the UI.
+ * Roll the given notation and update the UI. An empty input rolls a d20.
  * @param {string} notation
  */
 function doRoll(notation) {
+  const trimmed = String(notation ?? '').trim();
+  if (trimmed === '') {
+    notation = '1d20';
+  }
+  notation = notation.trim();
   let expr;
   try {
     expr = parse(notation);
