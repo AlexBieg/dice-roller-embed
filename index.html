@@ -72,15 +72,17 @@ Hit: 19 (2d10 + 8) piercing damage, plus 7 (2d6) fire damage."
 
     <section id="sheet-display" class="sheet-display" hidden></section>
 
-    <section id="result" class="result" hidden aria-live="polite">
-      <div id="equation" class="equation"></div>
-    </section>
-
     <section id="history-section" class="history" hidden>
       <h2 class="history-heading">Recent rolls</h2>
       <ul id="history" class="history-list"></ul>
     </section>
   </main>
+
+  <!-- Outside .app on purpose: it is position: fixed, and .app's shake
+       animation (a transform) would otherwise become its containing block. -->
+  <section id="result" class="result" hidden aria-live="polite">
+    <div id="equation" class="equation"></div>
+  </section>
 
   <div id="dice-box" class="dice-box"></div>
   <div id="fx" class="fx" aria-hidden="true"></div>

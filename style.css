@@ -402,9 +402,21 @@ body {
   font-size: 0.9rem;
 }
 
+/* The latest roll floats at the top right, above the dice canvas (z-index 2)
+   so tumbling dice never hide it. Below the crit flash (z-index 4).
+   pointer-events: none keeps whatever is underneath clickable. */
 .result {
-  margin-top: 18px;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
 }
+
+.result[hidden] { display: none; }
+
+.equation { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
 
 /* The roll as a flowing equation: + 14 3 + 2 = 16, wrapping like text. */
 .equation {
