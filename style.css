@@ -219,6 +219,59 @@ body {
   outline: none;
 }
 
+.import-toggle {
+  margin-top: 10px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.import-toggle:hover { color: var(--accent-hover); }
+
+.import-panel { margin-top: 10px; }
+
+.import-text {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #333848;
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+  min-height: 120px;
+}
+
+.import-text:focus { border-color: var(--accent); }
+
+.import-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.import-hint { font-size: 0.85rem; color: var(--muted); }
+
+.import-button {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.import-button:hover { background: var(--accent-hover); }
+
 .error {
   margin: 10px 2px 0;
   color: var(--error);

@@ -33,6 +33,20 @@
         <button type="submit" class="roll-button">Roll</button>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
+      <button type="button" id="import-toggle" class="import-toggle">Import stat block</button>
+      <div id="import-panel" class="import-panel" hidden>
+        <textarea
+          id="import-text"
+          class="import-text"
+          rows="7"
+          placeholder="Paste a monster stat block or character sheet lines here — dice rolls and to-hit bonuses become quick rolls."
+          aria-label="Stat block text"
+        ></textarea>
+        <div class="import-actions">
+          <span id="import-hint" class="import-hint"></span>
+          <button type="button" id="import-button" class="import-button">Import quick rolls</button>
+        </div>
+      </div>
     </form>
 
     <section id="result" class="result" hidden aria-live="polite">

@@ -45,6 +45,16 @@ https://<user>.github.io/dice-roller/?d=1d4+2
   of the embed to share it.
 - Without params the app starts empty with the input focused.
 
+## Importing a stat block
+
+"Import stat block" under the input opens a textarea: paste a monster stat
+block or character-sheet lines and every dice expression in it becomes a named
+quick roll — `+8 to hit` turns into a `1d20+8` attack roll, `19 (2d10 + 8)
+piercing damage` into `2d10+8`, and action headers (`Bite.`, `Fire Breath
+(Recharge 5-6).`) name the chips. The panel previews how many rolls it found
+as you paste; importing merges them into your quick rolls (existing entries
+and the 12-chip cap are respected) and syncs the URL as usual.
+
 Note: Notion renders embeds in a frame; because each Notion page load creates a
 fresh embed, `?d=...` rolls fresh dice each time the page is opened — that's
 the intended behavior (an embedded `?d=1d4+2` block is itself a random roll).

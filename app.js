@@ -1,4 +1,5 @@
 import { parse, keptFlags } from './dice.js';
+import { extractQuickRolls } from './statblock.js';
 import DiceBox from './vendor/dice-box.es.min.js';
 
 const form = document.getElementById('roll-form');
@@ -11,6 +12,11 @@ const historyList = document.getElementById('history');
 const saveButton = document.getElementById('save-button');
 const savedSection = document.getElementById('quick-rolls');
 const savedList = document.getElementById('saved-list');
+const importToggle = document.getElementById('import-toggle');
+const importPanel = document.getElementById('import-panel');
+const importText = document.getElementById('import-text');
+const importButton = document.getElementById('import-button');
+const importHint = document.getElementById('import-hint');
 
 const HISTORY_LIMIT = 8;
 
@@ -407,6 +413,48 @@ saveButton.addEventListener('click', () => {
   // Open the renamer on the fresh chip: Enter keeps the notation as the
   // label, or type a name first.
   renderSaved(notation);
+});
+
+// --- stat block import --------------------------------------------------------
+
+importToggle.addEventListener('click', () => {
+  importPanel.hidden = !importPanel.hidden;
+  if (!importPanel.hidden) importText.focus();
+});
+
+importText.addEventListener('input', () => {
+  const rolls = extractQuickRolls(importText.value);
+  importHint.textContent = rolls.length
+    ? `${rolls.length} quick roll${rolls.length === 1 ? '' : 's'} found`
+    : 'No dice found yet';
+});
+
+importButton.addEventListener('click', () => {
+  const found = extractQuickRolls(importText.value);
+  if (found.length === 0) {
+    importHint.textContent = 'No dice found in that text.';
+    return;
+  }
+  // Merge: keep existing entries, add new notations, respect the cap.
+  const existingNotations = new Set(savedRolls.map((e) => e.notation));
+  let added = 0;
+  let skipped = 0;
+  for (const entry of found) {
+    if (savedRolls.length >= SAVED_LIMIT) { skipped++; continue; }
+    if (existingNotations.has(entry.notation)) { skipped++; continue; }
+    existingNotations.add(entry.notation);
+    savedRolls.push(entry);
+    added++;
+  }
+  writeSavedToUrl(savedRolls);
+  renderSaved();
+  importHint.textContent = added
+    ? `Added ${added} quick roll${added === 1 ? '' : 's'}${skipped ? `, skipped ${skipped}` : ''}`
+    : 'Nothing new to add';
+  if (added) {
+    importText.value = '';
+    importPanel.hidden = true;
+  }
 });
 
 // --- rolling ----------------------------------------------------------------
