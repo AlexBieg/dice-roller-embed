@@ -370,9 +370,10 @@ body {
 
 /* Dice chips inside the rendered sheet: look rollable. Inline-block with
    baseline alignment so surrounding text (parens, punctuation) never wraps
-   to a new line around them. The chip is now a wrapper span; the roll button
-   inside carries the look. */
+   to a new line around them. The chip is a positioned wrapper span; the
+   roll button inside carries the look. */
 .page .sheet-die {
+  position: relative;
   display: inline-block;
   padding: 0;
   margin: 0;
@@ -381,6 +382,11 @@ body {
   white-space: nowrap;
   vertical-align: baseline;
   line-height: 1.15;
+  z-index: 1;
+}
+
+.page .sheet-die:hover {
+  z-index: 2;
 }
 
 .page .sheet-die-roll {
@@ -392,48 +398,54 @@ body {
   color: #3d2c14;
   background: #e0cb96;
   border: none;
-  border-radius: 3px 0 0 3px;
+  border-radius: 3px;
   cursor: pointer;
 }
 
 /* In tables (ability scores) chips shrink so "18 (+4)" stays on one line. */
-.page td .sheet-die,
-.page th .sheet-die {
-  font-size: 0.85em;
-}
-
 .page td .sheet-die-roll,
 .page th .sheet-die-roll {
   padding: 0 3px;
   font-size: 0.85em;
 }
 
-/* Advantage / disadvantage, revealed on hover: two tiny arrows tucked into
-   the right edge of the chip. Hidden until hover so parchment stays clean. */
+/* Advantage / disadvantage, revealed on hover: small labelled buttons
+   floating above and below the chip, centred on it. Hidden until hover so
+   parchment stays clean; the page wrapper is overflow: visible so they can
+   overhang the line, and they only exist while hovered. */
 .page .sheet-die-adv,
 .page .sheet-die-dis {
   display: none;
-  padding: 0 3px;
-  border: none;
-  border-left: 1px solid #a8925e;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
   background: #e0cb96;
+  border: 1px solid #a8925e;
+  border-radius: 3px;
   color: #3d2c14;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
-  vertical-align: middle;
+  box-shadow: 0 1px 3px rgba(88, 24, 13, 0.3);
+  z-index: 3;
 }
+
+.page .sheet-die-adv { bottom: calc(100% + 2px); }
+.page .sheet-die-dis { top: calc(100% + 2px); }
 
 .page .sheet-die:hover .sheet-die-adv,
 .page .sheet-die:hover .sheet-die-dis {
   display: inline-block;
 }
 
-.page .sheet-die-adv { border-radius: 0; }
-.page .sheet-die-dis { border-radius: 0 3px 3px 0; }
-
 .page .sheet-die-adv:hover,
 .page .sheet-die-dis:hover {
   background: #58180d;
+  border-color: #58180d;
   color: #efe3c4;
 }
 
