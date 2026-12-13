@@ -300,6 +300,20 @@ body {
 
 .sheet-clear:hover { color: var(--text); border-color: var(--accent); }
 
+.sheet-share {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sheet-share:hover { background: var(--accent-hover); }
+.sheet-share.copied { background: var(--good); }
+
 /* Rendered sheet: parchment page, serif text, optional two columns. */
 .sheet-display { margin-top: 18px; }
 

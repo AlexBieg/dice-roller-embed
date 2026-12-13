@@ -43,6 +43,12 @@ https://<user>.github.io/dice-roller/?d=1d4+2
   opens a renamer so you can label it); names and list both live in the URL,
   so a configured embed keeps its quick rolls across reloads. Copy the URL out
   of the embed to share it.
+- `?b=<base64>` — a fully self-contained shared sheet: the whole markdown brew,
+  deflate-compressed and URL-safe-encoded (a full page fits in ~1000 chars).
+  The app decompresses and renders it on load, no pasting needed. Generate
+  these with the **Copy share link** button after rendering a sheet; the link
+  preserves any `?s=` quick rolls too, so one URL can carry a stat block and
+  its quick rolls.
 - Without params the app starts empty with the input focused.
 
 ## Importing a sheet (Homebrewery v3)

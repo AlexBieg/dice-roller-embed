@@ -18,6 +18,55 @@ import { parse } from './dice.js';
 
 marked.setOptions({ gfm: true, breaks: true });
 
+// --- share links: deflate-raw + base64url ------------------------------------
+//
+// Sheets are shareable as ?b=<base64url deflate> — markdown is repetitive, so
+// a full page compresses to well under 1000 URL chars. Uses the built-in
+// CompressionStream (browser + Node 18+), no libraries.
+
+/**
+ * Compress sheet markdown into a URL-safe string.
+ * @param {string} text
+ * @returns {Promise<string>} base64url(deflate-raw(utf8(text)))
+ */
+export async function encodeSheet(text) {
+  const bytes = new TextEncoder().encode(String(text ?? ''));
+  const cs = new CompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(cs);
+  const buf = await new Response(stream).arrayBuffer();
+  return bytesToB64Url(new Uint8Array(buf));
+}
+
+/**
+ * Decompress a share string back into markdown. Rejects on bad input.
+ * @param {string} b64
+ * @returns {Promise<string>}
+ */
+export async function decodeSheet(b64) {
+  const bytes = b64UrlToBytes(String(b64 ?? ''));
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Response(stream).text();
+}
+
+function bytesToB64Url(bytes) {
+  let bin = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function b64UrlToBytes(b64) {
+  const norm = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+  const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
 /**
  * Strip anything dangerous from rendered HTML: script/style blocks, event
  * handler attributes, javascript: URLs. Pure string processing so it works

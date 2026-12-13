@@ -1,5 +1,5 @@
 import { parse, keptFlags } from './dice.js';
-import { splitPages, renderPage, injectDiceChips, findRollables } from './sheet.js';
+import { splitPages, renderPage, injectDiceChips, findRollables, encodeSheet, decodeSheet } from './sheet.js';
 import DiceBox from './vendor/dice-box.es.min.js';
 
 const form = document.getElementById('roll-form');
@@ -18,6 +18,7 @@ const sheetText = document.getElementById('sheet-text');
 const sheetCount = document.getElementById('sheet-count');
 const sheetRenderBtn = document.getElementById('sheet-render');
 const sheetClearBtn = document.getElementById('sheet-clear');
+const sheetShareBtn = document.getElementById('sheet-share');
 const sheetDisplay = document.getElementById('sheet-display');
 
 const HISTORY_LIMIT = 8;
@@ -433,6 +434,8 @@ sheetText.addEventListener('input', () => {
     : 'No dice found yet';
 });
 
+let lastRenderedMarkdown = null; // set when a sheet renders; powers the share link
+
 sheetRenderBtn.addEventListener('click', () => {
   const markdown = sheetText.value;
   if (!markdown.trim()) {
@@ -442,10 +445,34 @@ sheetRenderBtn.addEventListener('click', () => {
   renderSheet(markdown);
 });
 
+sheetShareBtn.addEventListener('click', async () => {
+  if (!lastRenderedMarkdown) return;
+  try {
+    const b = await encodeSheet(lastRenderedMarkdown);
+    const params = new URLSearchParams(location.search);
+    params.delete('d');
+    params.delete('dice');
+    params.delete('notation');
+    params.set('b', b);
+    const url = `${location.origin}${location.pathname}?${params}${location.hash}`;
+    await navigator.clipboard.writeText(url);
+    const prev = sheetShareBtn.textContent;
+    sheetShareBtn.textContent = 'Copied!';
+    sheetShareBtn.classList.add('copied');
+    setTimeout(() => {
+      sheetShareBtn.textContent = prev;
+      sheetShareBtn.classList.remove('copied');
+    }, 1600);
+  } catch (err) {
+    sheetCount.textContent = 'Could not copy the link — sorry.';
+  }
+});
+
 sheetClearBtn.addEventListener('click', () => {
   sheetDisplay.hidden = true;
   sheetDisplay.textContent = '';
   sheetPanel.hidden = false;
+  sheetShareBtn.hidden = true;
   sheetClearBtn.hidden = true;
   sheetText.focus();
 });
@@ -457,6 +484,7 @@ sheetClearBtn.addEventListener('click', () => {
 function renderSheet(markdown) {
   const { pages } = splitPages(markdown);
   sheetDisplay.textContent = '';
+  lastRenderedMarkdown = markdown;
 
   pages.forEach((pageText) => {
     const page = document.createElement('div');
@@ -471,6 +499,7 @@ function renderSheet(markdown) {
   const chips = sheetDisplay.querySelectorAll('.sheet-die').length;
   sheetDisplay.hidden = false;
   sheetPanel.hidden = true;
+  sheetShareBtn.hidden = false;
   sheetClearBtn.hidden = false;
   sheetCount.textContent = chips
     ? `${chips} rollable dice — click one to roll it`
@@ -683,5 +712,19 @@ if (preset) {
 // Quick-roll chips from ?s=1d4+2,2d20kh1 (also rendered as chips are saved).
 renderSaved();
 
+// A shared sheet: ?b=<base64url deflate> decompresses and renders at once.
+const sharedSheet = params.get('b');
+if (sharedSheet) {
+  decodeSheet(sharedSheet)
+    .then((markdown) => {
+      sheetText.value = markdown;
+      renderSheet(markdown);
+    })
+    .catch(() => {
+      sheetCount.textContent = 'That shared sheet link seems broken.';
+      sheetPanel.hidden = false;
+    });
+}
+
 // Focus the input unless an embed pre-rolled (keeps the result the star).
-if (!preset) input.focus();
+if (!preset && !sharedSheet) input.focus();

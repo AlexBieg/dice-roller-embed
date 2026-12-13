@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPages, renderPage, processStyleTags, findRollables } from '../sheet.js';
+import { splitPages, renderPage, processStyleTags, findRollables, encodeSheet, decodeSheet } from '../sheet.js';
 
 test('plain markdown renders headings and emphasis', () => {
   const html = renderPage('## Red Dragon\n_Large dragon, chaotic evil_\n\n**Bite.** +14 to hit.');
@@ -186,4 +186,27 @@ test('ability table row modifiers all found', () => {
   const hits = findRollables('|18 (+4)|14 (+2)|9 (-1)|');
   assert.equal(hits.length, 3);
   assert.deepEqual(hits.map((h) => h.notation), ['1d20+4', '1d20+2', '1d20-1']);
+});
+
+test('sheet share encoding round-trips', async () => {
+  const brew = [
+    '{{monster,frame',
+    '## Centaur',
+    '___',
+    '**Hit Points**  :: 45 (6d10 + 12)',
+    '***Hooves.*** *Melee Weapon Attack:* +6 to hit. *Hit:* 11 (2d6 + 4) damage.',
+    '}}',
+  ].join('\n');
+  const encoded = await encodeSheet(brew);
+  // URL-safe: no +, / or = padding
+  assert.ok(!/[+/=]/.test(encoded), encoded);
+  const decoded = await decodeSheet(encoded);
+  assert.equal(decoded, brew);
+});
+
+test('sheet share encoding handles empty and unicode', async () => {
+  const empty = await decodeSheet(await encodeSheet(''));
+  assert.equal(empty, '');
+  const unicode = '## Drachen 🔥 — ätzend';
+  assert.equal(await decodeSheet(await encodeSheet(unicode)), unicode);
 });
