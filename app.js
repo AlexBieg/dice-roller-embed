@@ -421,10 +421,18 @@ saveButton.addEventListener('click', () => {
 // --- sheet (rendered markdown with dice chips) --------------------------------
 
 sheetToggle.addEventListener('click', () => {
-  const showing = !sheetPanel.hidden || !sheetDisplay.hidden;
-  sheetPanel.hidden = showing;
-  sheetDisplay.hidden = showing || sheetDisplay.childElementCount === 0;
-  if (!showing && !sheetPanel.hidden) sheetText.focus();
+  // The toggle only governs the editor panel. If a rendered sheet is on
+  // screen, keep it visible and put the Back button back (that's the state
+  // the user expects to return to); otherwise just open/close the editor.
+  sheetPanel.hidden = !sheetPanel.hidden;
+  if (!sheetDisplay.childElementCount) {
+    sheetDisplay.hidden = true;
+  } else {
+    sheetDisplay.hidden = sheetPanel.hidden;
+    sheetShareBtn.hidden = sheetPanel.hidden;
+    sheetClearBtn.hidden = sheetPanel.hidden;
+  }
+  if (!sheetPanel.hidden) sheetText.focus();
 });
 
 sheetText.addEventListener('input', () => {
