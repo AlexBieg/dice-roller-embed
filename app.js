@@ -35,11 +35,44 @@ const HISTORY_LIMIT = 8;
 // resolve. On a GitHub Pages project site this also injects the repo subpath
 // that location.origin alone would miss.
 const PAGE_DIR = new URL('.', location.href).href;
+
+// Dice physics. Dice Box's defaults (gravity 1, mass 1, linearDamping 0.5,
+// restitution 0.1, throwForce 5, spinForce 6) feel floaty: weak gravity plus
+// heavy linear damping (which acts like air drag) makes dice drift down in
+// slow motion. These make them drop and land with weight: stronger gravity
+// and mass (the library derives effective gravity as gravity + mass/3),
+// almost no air drag, and less bounce. throwForce is raised to compensate for
+// the library dividing it by mass. Experiment without editing code via
+// ?phys=gravity:4,mass:4,linearDamping:0.05 (any key below).
+const PHYSICS_DEFAULTS = {
+  gravity: 3,
+  mass: 3,
+  friction: 0.9,
+  restitution: 0.05,
+  linearDamping: 0.1,
+  angularDamping: 0.3,
+  throwForce: 8,
+  spinForce: 7,
+};
+
+function physicsFromUrl() {
+  const out = { ...PHYSICS_DEFAULTS };
+  const raw = new URLSearchParams(location.search).get('phys');
+  for (const pair of (raw || '').split(',')) {
+    const [key, val] = pair.split(':');
+    const n = Number(val);
+    if (key in PHYSICS_DEFAULTS && val !== undefined && Number.isFinite(n)) out[key] = n;
+  }
+  return out;
+}
+
+const PHYSICS = physicsFromUrl();
 const box = new DiceBox('#dice-box', {
   origin: PAGE_DIR,
   assetPath: 'vendor/assets/dice-box/',
   themeColor: '#e05d43',
   scale: diceScaleForViewport(),
+  ...PHYSICS,
 });
 let boxReady = null; // Promise resolved once Dice Box finished init
 function ensureBoxReady() {
@@ -81,7 +114,14 @@ function diceScaleForRoll(diceCount) {
 }
 
 function applyDiceScale(diceCount = 0) {
-  box.updateConfig({ scale: diceScaleForRoll(diceCount) });
+  // throwForce is re-sent raw on purpose: when `scale` changes, Dice Box
+  // recomputes throwForce from its *already adjusted* value (f / 2 / mass *
+  // (1 + scale / 6)), so without this every roll was thrown ~30% weaker than
+  // the one before it.
+  box.updateConfig({
+    scale: diceScaleForRoll(diceCount),
+    throwForce: PHYSICS.throwForce,
+  });
 }
 
 window.addEventListener('resize', debounce(() => {

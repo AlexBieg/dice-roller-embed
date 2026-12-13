@@ -49,6 +49,10 @@ https://<user>.github.io/dice-roller/?d=1d4+2
   these with the **Copy share link** button after rendering a sheet; the link
   preserves any `?s=` quick rolls too, so one URL can carry a stat block and
   its quick rolls.
+- `?phys=gravity:4,mass:4,linearDamping:0.05` — overrides the dice physics for
+  experimenting with how heavy the dice feel. Keys: `gravity`, `mass`,
+  `friction`, `restitution`, `linearDamping`, `angularDamping`, `throwForce`,
+  `spinForce` (defaults live in `PHYSICS_DEFAULTS` in `app.js`).
 - Without params the app starts empty with the input focused.
 
 ## Importing a sheet (Homebrewery v3)
