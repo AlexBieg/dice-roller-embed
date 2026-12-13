@@ -409,15 +409,20 @@ body {
   font-size: 0.85em;
 }
 
-/* Advantage / disadvantage sit inline in the chip, flanking the notation:
-   dis ▼ on the left, adv ▲ on the right. Hidden until Shift is held while
-   hovering the chip (body.shift-hover is toggled by app.js key listeners),
-   so the sheet reads as plain text at a glance. */
+/* Advantage / disadvantage buttons overlay the neighbouring text rather
+   than sitting in the flow: absolutely positioned flanking the chip, so
+   appearing and disappearing never reflows the line. Hidden until Shift is
+   held while hovering the chip (body.shift-hover is toggled by app.js key
+   listeners); while shown they briefly cover the text beside the chip. */
 .page .sheet-die-dis,
 .page .sheet-die-adv {
   display: none;
+  position: absolute;
+  top: 50%;
   padding: 0 3px;
+  transform: translateY(-50%);
   background: #e0cb96;
+  border: 1px solid #a8925e;
   color: #3d2c14;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72em;
@@ -425,11 +430,13 @@ body {
   line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
-  vertical-align: middle;
+  box-shadow: 0 1px 3px rgba(88, 24, 13, 0.3);
+  z-index: 3;
 }
 
-.page .sheet-die-dis { border-radius: 3px 0 0 3px; }
-.page .sheet-die-adv { border-radius: 0 3px 3px 0; }
+/* dis ▼ floats off the chip's left edge, adv ▲ off its right edge. */
+.page .sheet-die-dis { right: calc(100% + 2px); }
+.page .sheet-die-adv { left: calc(100% + 2px); }
 
 body.shift-hover .page .sheet-die:hover .sheet-die-dis,
 body.shift-hover .page .sheet-die:hover .sheet-die-adv {
@@ -439,6 +446,7 @@ body.shift-hover .page .sheet-die:hover .sheet-die-adv {
 .page .sheet-die-dis:hover,
 .page .sheet-die-adv:hover {
   background: #58180d;
+  border-color: #58180d;
   color: #efe3c4;
 }
 
