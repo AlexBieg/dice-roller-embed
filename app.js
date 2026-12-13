@@ -78,12 +78,29 @@ const box = new DiceBox('#dice-box', {
 });
 let boxReady = null; // Promise resolved once Dice Box finished init
 function ensureBoxReady() {
-  if (!boxReady) boxReady = box.init().then(() => {
-    // Keep dice readable when the viewport (e.g. a Notion embed iframe)
-    // resizes after init.
-    applyDiceScale();
-    return box;
-  });
+  if (!boxReady) {
+    // Preflight the theme config before handing off to Dice Box. Dice Box
+    // swallows a failed theme-config fetch (console.error only, and a Notion
+    // embed has no console to read it from), then blows up on the first roll
+    // with an opaque "Cannot read properties of undefined (reading
+    // 'diceAvailable')". Fetching the config ourselves first turns that into
+    // an actionable message naming the URL and the real cause.
+    const themeConfigUrl = `${PAGE_DIR}vendor/assets/dice-box/themes/default/theme.config.json`;
+    boxReady = fetch(themeConfigUrl)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      })
+      .catch((err) => {
+        throw new Error(`the dice theme could not be loaded from ${themeConfigUrl} (${err.message || err})`);
+      })
+      .then(() => box.init())
+      .then(() => {
+        // Keep dice readable when the viewport (e.g. a Notion embed iframe)
+        // resizes after init.
+        applyDiceScale();
+        return box;
+      });
+  }
   return boxReady;
 }
 
