@@ -341,7 +341,6 @@ body {
      it overhangs its parent by 0.16cm per side; pad the wrapper to match so
      the frame ends flush with the container instead of poking out. */
   padding: 0 0.16cm;
-  column-count: 1;
   contain: none;
   content-visibility: visible;
   overflow: visible;
@@ -349,6 +348,22 @@ body {
   /* The theme's z-index: 15 would lift this above the dice canvas (z-index
      2), so dice would tumble underneath the sheet. */
   z-index: auto;
+}
+
+/* Two-column page flow for content brews: the theme sets this on .page
+   (8cm columns, 0.9cm gap) and .columnWrapper inherits it, so {{wide}}
+   blocks column-span across both and \column splits hold. Framed stat-block
+   pages collapse back to one column — a stat block is one narrow column by
+   design. */
+.sheet-display .page {
+  column-width: 8cm;
+  column-count: 2;
+  column-fill: auto;
+  column-gap: 0.9cm;
+}
+
+.sheet-display .page:has(.frame) {
+  column-count: 1;
 }
 
 /* No page footer flourish. */
