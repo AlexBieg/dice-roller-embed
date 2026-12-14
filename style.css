@@ -355,8 +355,18 @@ body {
 .sheet-display .page::after { content: none; }
 
 /* The theme sets no text colour (their site body is black on white) and
-   blocks sit on parchment, so don't inherit our dark UI's near-white text. */
-.sheet-display .page .block { color: #000; }
+   content can sit directly on the page, not just inside blocks: force the
+   page's own text dark or our dark UI's near-white inherits into it. */
+.sheet-display .page { color: #000; }
+
+/* Pages that are plain content (no framed block bringing its own parchment,
+   e.g. a brew without a {{monster,frame}}) get the theme's page background
+   back, so they read like a PHB page instead of floating on the dark UI.
+   :has(.frame) detects stat-block pages, which stay transparent. */
+.sheet-display .page:not(:has(.frame)) {
+  background: var(--HB_Color_Background, #EEE5CE);
+  padding: 0.5cm 0.7cm;
+}
 
 /* Bigger stat block text. The theme sizes monster text in absolute cm
    (body 0.318cm ~ 12px), tuned for print; scale every one of those sizes by
