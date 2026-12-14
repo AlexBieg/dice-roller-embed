@@ -462,14 +462,18 @@ body {
   z-index: 3;
 }
 
-/* dis ▼ floats against the chip's left edge, adv ▲ and crit ✦ stack off its
-   right edge — flush, not gapped: the buttons are descendants of
-   .sheet-die, so hovering one keeps the chip's :hover alive, but only if the
-   pointer never crosses a no-hover gap on the way (a gap makes the buttons
-   vanish mid-move). */
+/* dis ▼ floats against the chip's left edge, adv ▲ against its right edge,
+   both vertically centred; crit ✦ sits directly below the chip, centred.
+   Every button touches the chip flush, so the pointer path from chip to
+   button never crosses a no-hover gap (the buttons are descendants of
+   .sheet-die, so hovering one keeps the chip's :hover alive). */
 .page .sheet-die-dis { right: 100%; }
 .page .sheet-die-adv { left: 100%; }
-.page .sheet-die-crit { left: calc(100% + 26px); }
+.page .sheet-die-crit {
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -1px); /* -1px overlaps borders: flush, no gap */
+}
 
 body.shift-hover .page .sheet-die:hover .sheet-die-dis,
 body.shift-hover .page .sheet-die:hover .sheet-die-adv,
