@@ -434,13 +434,16 @@ body {
   font-size: 0.85em;
 }
 
-/* Advantage / disadvantage buttons overlay the neighbouring text rather
-   than sitting in the flow: absolutely positioned flanking the chip, so
-   appearing and disappearing never reflows the line. Hidden until Shift is
-   held while hovering the chip (body.shift-hover is toggled by app.js key
-   listeners); while shown they briefly cover the text beside the chip. */
+/* Modifier buttons (dis ▼ / adv ▲ / crit ✦) overlay the neighbouring text
+   rather than sitting in the flow: absolutely positioned past the chip's
+   edges, so appearing and disappearing never reflows the line. Hidden until
+   Shift is held while hovering the chip (body.shift-hover is toggled by
+   app.js key listeners); while shown they briefly cover the text beside the
+   chip. A chip only gets the buttons its expression earns: adv/dis for a
+   plain d20, crit for other dice. */
 .page .sheet-die-dis,
-.page .sheet-die-adv {
+.page .sheet-die-adv,
+.page .sheet-die-crit {
   display: none;
   position: absolute;
   top: 50%;
@@ -459,20 +462,24 @@ body {
   z-index: 3;
 }
 
-/* dis ▼ floats against the chip's left edge, adv ▲ against its right —
-   flush, not gapped: the buttons are descendants of .sheet-die, so hovering
-   one keeps the chip's :hover alive, but only if the pointer never crosses
-   a no-hover gap on the way (a gap makes the buttons vanish mid-move). */
+/* dis ▼ floats against the chip's left edge, adv ▲ and crit ✦ stack off its
+   right edge — flush, not gapped: the buttons are descendants of
+   .sheet-die, so hovering one keeps the chip's :hover alive, but only if the
+   pointer never crosses a no-hover gap on the way (a gap makes the buttons
+   vanish mid-move). */
 .page .sheet-die-dis { right: 100%; }
 .page .sheet-die-adv { left: 100%; }
+.page .sheet-die-crit { left: calc(100% + 26px); }
 
 body.shift-hover .page .sheet-die:hover .sheet-die-dis,
-body.shift-hover .page .sheet-die:hover .sheet-die-adv {
+body.shift-hover .page .sheet-die:hover .sheet-die-adv,
+body.shift-hover .page .sheet-die:hover .sheet-die-crit {
   display: inline-block;
 }
 
 .page .sheet-die-dis:hover,
-.page .sheet-die-adv:hover {
+.page .sheet-die-adv:hover,
+.page .sheet-die-crit:hover {
   background: #58180d;
   border-color: #58180d;
   color: #efe3c4;

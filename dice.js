@@ -141,6 +141,22 @@ export function withD20Advantage(expr, keep) {
   return clone;
 }
 
+/**
+ * Rewrite an expression for a critical hit: double the dice count of every
+ * dice term, leave constants (modifiers) as they are — the 5e crit rule.
+ * Keep modifiers ride along on the doubled count (4d6kh3 crits as 8d6kh3 —
+ * 5e says keep the keep, but that is exactly what the sheet wanted there).
+ * @param {{ terms: Array }} expr parsed expression
+ * @returns {{ terms: Array }} new parsed expression (original not mutated)
+ */
+export function withCritical(expr) {
+  const clone = { terms: expr.terms.map((t) => ({ ...t })) };
+  for (const term of clone.terms) {
+    if (term.type === 'dice') term.count = Math.min(term.count * 2, MAX_DICE);
+  }
+  return clone;
+}
+
 function toInt(tok) { return parseInt(tok, 10); }
 
 /**

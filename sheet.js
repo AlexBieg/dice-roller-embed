@@ -175,11 +175,17 @@ export function findRollables(text) {
  * Walk a rendered DOM subtree and wrap every rollable expression (dice or
  * bare modifier) in a clickable chip. Returns the number of chips created.
  *
- * Each chip is a three-button group: "dis ▼", the notation (plain roll),
- * "adv ▲" — but the dis/adv buttons stay hidden until Shift is held while
- * hovering that chip, so sheets read as plain text otherwise. Advantage rolls
- * every d20 as 2d20kh1, disadvantage as 2d20kl1. onRoll receives the
- * notation and the chip, so the app can highlight what was rolled.
+ * Each chip is a wrapper around the plain roll button, plus — only while
+ * Shift is held over the chip — one modifier button matched to what the
+ * expression rolls:
+ *   - expressions with a plain d20 get "adv ▲" / "dis ▼" (2d20kh1 / 2d20kl1
+ *     on the d20s);
+ *   - other dice expressions (damage) get "crit ✦" (double the dice,
+ *     modifiers added once — 2d6+3 crits as 4d6+3);
+ *   - an expression with both gets both pairs;
+ *   - a bare modifier with no dice at all gets nothing (it is already flat).
+ * onRoll receives the notation, the chip, and the keep/crit flag, so the app
+ * can highlight what was rolled and transform the expression.
  */
 export function injectDiceChips(root, onRoll) {
   let count = 0;
@@ -206,17 +212,9 @@ export function injectDiceChips(root, onRoll) {
     let last = 0;
     for (const r of rollables) {
       frag.appendChild(document.createTextNode(text.slice(last, r.index)));
-      // Three-button group: dis ▼ | notation | adv ▲. Keep flags travel as
-      // onRoll's third argument, never in the notation.
       const chip = document.createElement('span');
       chip.className = 'sheet-die';
-      const dis = document.createElement('button');
-      dis.type = 'button';
-      dis.className = 'sheet-die-dis';
-      dis.textContent = 'dis ▼';
-      dis.title = 'Roll with disadvantage — every d20 becomes 2d20kl1';
-      dis.addEventListener('click', () => onRoll(r.notation, chip, 'kl'));
-      chip.appendChild(dis);
+
       const roll = document.createElement('button');
       roll.type = 'button';
       roll.className = 'sheet-die-roll';
@@ -224,13 +222,43 @@ export function injectDiceChips(root, onRoll) {
       roll.title = `Roll ${r.notation}`;
       roll.addEventListener('click', () => onRoll(r.notation, chip));
       chip.appendChild(roll);
-      const adv = document.createElement('button');
-      adv.type = 'button';
-      adv.className = 'sheet-die-adv';
-      adv.textContent = 'adv ▲';
-      adv.title = 'Roll with advantage — every d20 becomes 2d20kh1';
-      adv.addEventListener('click', () => onRoll(r.notation, chip, 'kh'));
-      chip.appendChild(adv);
+
+      // Which modifier buttons this expression earns, from its own terms:
+      // a plain d20 → adv/dis, any other dice → crit. Flag strings travel
+      // through onRoll's third argument, never in the notation.
+      let terms = null;
+      try { terms = parse(r.notation).terms; } catch { /* findRollables validated it; defensive */ }
+      if (terms) {
+        const hasPlainD20 = terms.some(
+          (t) => t.type === 'dice' && t.sides === 20 && !t.keepHighest && !t.keepLowest);
+        const hasOtherDice = terms.some((t) => t.type === 'dice' && t.sides !== 20);
+        if (hasPlainD20) {
+          const dis = document.createElement('button');
+          dis.type = 'button';
+          dis.className = 'sheet-die-dis';
+          dis.textContent = 'dis ▼';
+          dis.title = 'Roll with disadvantage — every d20 becomes 2d20kl1';
+          dis.addEventListener('click', () => onRoll(r.notation, chip, 'kl'));
+          chip.appendChild(dis);
+          const adv = document.createElement('button');
+          adv.type = 'button';
+          adv.className = 'sheet-die-adv';
+          adv.textContent = 'adv ▲';
+          adv.title = 'Roll with advantage — every d20 becomes 2d20kh1';
+          adv.addEventListener('click', () => onRoll(r.notation, chip, 'kh'));
+          chip.appendChild(adv);
+        }
+        if (hasOtherDice) {
+          const crit = document.createElement('button');
+          crit.type = 'button';
+          crit.className = 'sheet-die-crit';
+          crit.textContent = 'crit ✦';
+          crit.title = 'Critical hit — double the dice, add modifiers once';
+          crit.addEventListener('click', () => onRoll(r.notation, chip, 'crit'));
+          chip.appendChild(crit);
+        }
+      }
+
       frag.appendChild(chip);
       last = r.index + r.length;
       count++;

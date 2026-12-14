@@ -1,4 +1,4 @@
-import { parse, keptFlags, withD20Advantage } from './dice.js';
+import { parse, keptFlags, withD20Advantage, withCritical } from './dice.js';
 import { splitPages, renderPage, injectDiceChips, findRollables, encodeSheet, decodeSheet } from './sheet.js';
 import { convertDndBeyond } from './dndbeyond.js';
 import DiceBox from './vendor/dice-box.es.min.js';
@@ -595,13 +595,13 @@ function renderSheet(markdown) {
 
 /**
  * Roll from a sheet chip: same flow as the main input, highlight the chip.
- * `keep` ('kh'/'kl', from the chip's ▲/▼ buttons) rolls the expression with
- * d20 advantage/disadvantage; the input keeps the plain notation so a manual
- * re-roll repeats the plain roll.
+ * `mode` ('kh'/'kl'/'crit', from the chip's Shift-hover buttons) rolls with
+ * d20 advantage/disadvantage or as a critical hit; the input keeps the
+ * plain notation so a manual re-roll repeats the plain roll.
  */
-function rollFromSheet(notation, chip, keep) {
+function rollFromSheet(notation, chip, mode) {
   input.value = notation;
-  doRoll(notation, keep);
+  doRoll(notation, mode);
   for (const other of sheetDisplay.querySelectorAll('.sheet-die.last-rolled')) {
     other.classList.remove('last-rolled');
   }
@@ -637,12 +637,13 @@ input.addEventListener('input', () => {
 
 /**
  * Roll the given notation and update the UI. An empty input rolls a d20.
- * `keep` ('kh'/'kl') rolls with d20 advantage/disadvantage; the notation's
- * " adv"/" dis" suffix (from sheet chips) is what carries it here.
+ * `mode` ('kh'/'kl' from sheet adv/dis buttons, 'crit' from the crit
+ * button) rolls with d20 advantage/disadvantage or a critical-hit doubling
+ * of the dice.
  * @param {string} notation
- * @param {'kh'|'kl'=} keep
+ * @param {'kh'|'kl'|'crit'=} mode
  */
-function doRoll(notation, keep) {
+function doRoll(notation, mode) {
   const trimmed = String(notation ?? '').trim();
   if (trimmed === '') {
     notation = '1d20';
@@ -651,7 +652,8 @@ function doRoll(notation, keep) {
   let expr;
   try {
     expr = parse(notation);
-    if (keep) expr = withD20Advantage(expr, keep);
+    if (mode === 'kh' || mode === 'kl') expr = withD20Advantage(expr, mode);
+    else if (mode === 'crit') expr = withCritical(expr);
   } catch (err) {
     showError(err.message);
     return;

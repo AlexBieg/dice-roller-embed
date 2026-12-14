@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, roll, rollNotation, rollDie, keptFlags, withD20Advantage, MAX_DICE, MAX_SIDES } from '../dice.js';
+import { parse, roll, rollNotation, rollDie, keptFlags, withD20Advantage, withCritical, MAX_DICE, MAX_SIDES } from '../dice.js';
 
 function expectThrow(notation, substring) {
   assert.throws(
@@ -170,4 +170,29 @@ test('withD20Advantage disadvantage keeps the lowest', () => {
   const d20 = expr.terms.find((t) => t.type === 'dice');
   assert.equal(d20.count, 2);
   assert.equal(d20.keepLowest, 1);
+});
+
+test('withCritical doubles dice counts, never modifiers', () => {
+  const expr = withCritical(parse('2d6+3'));
+  const dice = expr.terms.find((t) => t.type === 'dice');
+  const konst = expr.terms.find((t) => t.type === 'const');
+  assert.equal(dice.count, 4);
+  assert.equal(dice.sides, 6);
+  assert.equal(konst.value, 3);
+  // original not mutated
+  assert.equal(parse('2d6+3').terms.find((t) => t.type === 'dice').count, 2);
+});
+
+test('withCritical doubles every dice term and keeps modifiers once', () => {
+  const expr = withCritical(parse('1d8+2d6+3'));
+  const counts = expr.terms.filter((t) => t.type === 'dice').map((t) => t.count);
+  assert.deepEqual(counts, [2, 4]);
+  const consts = expr.terms.filter((t) => t.type === 'const').map((t) => t.value);
+  assert.deepEqual(consts, [3]);
+});
+
+test('withCritical caps at MAX_DICE', () => {
+  const expr = withCritical(parse(`${MAX_DICE}d6`));
+  const dice = expr.terms.find((t) => t.type === 'dice');
+  assert.equal(dice.count, MAX_DICE);
 });
