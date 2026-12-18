@@ -284,7 +284,8 @@ function rollInBox(expr) {
       box.clear();
       diceVisible = false;
       rollInFlight = true;
-      return Promise.all(groups.map((term) => box.add(`${term.count}d${term.sides}`)));
+      return Promise.all(groups.map((term) =>
+        box.add(`${term.count}d${term.sides}`, { themeColor: DIE_COLOR[term.sides] })));
     })
     .then((groupResults) => {
       rollInFlight = false;
@@ -634,6 +635,21 @@ form.addEventListener('submit', (e) => {
 input.addEventListener('input', () => {
   if (!errorEl.hidden) hideError();
 });
+
+// One tint per die type, passed as themeColor on each box.add() call. Dice
+// Box tints the theme's light/dark diffuse texture per die (it picks the
+// variant from the color's luminance), so each type reads at a glance on
+// the table. The d20 keeps the app accent; the rest of the rainbow is
+// arbitrary but distinct at a distance.
+const DIE_COLOR = {
+  4: '#e05d43',   // d4  — accent red-orange
+  6: '#4f8a5b',   // d6  — green
+  8: '#3b7ea1',   // d8  — blue
+  10: '#8a5fb0',  // d10 — purple
+  12: '#c9a227',  // d12 — gold
+  20: '#e05d43',  // d20 — accent red-orange (same as the app's dice)
+  100: '#6d8a4e', // d100 — olive
+};
 
 /**
  * Roll the given notation and update the UI. An empty input rolls a d20.
