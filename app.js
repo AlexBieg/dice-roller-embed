@@ -873,3 +873,16 @@ if (sharedSheet) {
 
 // Focus the input unless an embed pre-rolled (keeps the result the star).
 if (!preset && !sharedSheet) input.focus();
+
+// Warm the dice box in the background after the page settles. box.init() is
+// expensive — it imports the ~700KB Babylon engine module, compiles shaders,
+// instantiates the physics wasm and loads the theme's meshes/textures — and
+// all of it otherwise happens on the first Roll click, making that first
+// roll take seconds. Kicking it off here pays the cost while the user is
+// still looking at the page. requestIdleCallback keeps it from competing
+// with the sheet render or the ?d= auto-roll for the main thread.
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(() => ensureBoxReady(), { timeout: 2000 });
+} else {
+  setTimeout(() => ensureBoxReady(), 500);
+}
