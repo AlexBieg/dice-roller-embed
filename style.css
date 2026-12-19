@@ -18,13 +18,37 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  /* Two columns on wide screens: the roll/sheet flow (.app) on the left,
+     the results sidebar (recent equation + history) on the right. The
+     sidebar stacks below on narrow viewports (Notion embeds). */
   display: flex;
   align-items: flex-start;
   justify-content: center;
+  gap: 16px;
   /* Content spans the full page width with small padding. */
   padding: 12px;
   /* renderSaved() sets padding-top dynamically to fit the quick-rolls panel. */
   transition: padding-top 0.2s ease;
+}
+
+/* The results sidebar: everything that is not the roll/sheet flow. */
+.sidebar {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  body { flex-direction: column; align-items: center; }
+  .sidebar {
+    position: static;
+    width: 100%;
+    max-width: var(--app-width, 720px);
+  }
 }
 
 /* Fixed, full-viewport 3D canvas. It sits ABOVE the UI (z-index 2) so dice
@@ -48,6 +72,7 @@ body {
 .app {
   position: relative;
   width: 100%;
+  max-width: 720px;
 }
 
 .app-title {
@@ -520,16 +545,13 @@ body.shift-hover .page .sheet-die:hover .sheet-die-crit {
   font-size: 0.9rem;
 }
 
-/* The latest roll floats at the top right, above the dice canvas (z-index 2)
-   so tumbling dice never hide it. Below the crit flash (z-index 4).
-   Clickable so it can be dismissed; auto-hides a few seconds after a roll
-   (app.js arms a timer in renderEquation). */
+/* The latest roll lives in the sidebar now: a card showing the equation.
+   Above the dice canvas (z-index 2) so tumbling dice never hide it; below
+   the crit flash (z-index 4). Clickable so it can be dismissed; auto-hides
+   a few seconds after a roll (app.js arms a timer in renderEquation). */
 .result {
-  position: fixed;
-  top: 12px;
-  right: 12px;
+  position: relative;
   z-index: 3;
-  max-width: calc(100vw - 24px);
   cursor: pointer;
   user-select: none;
 }
@@ -641,7 +663,7 @@ body.shift-hover .page .sheet-die:hover .sheet-die-crit {
   100% { transform: scale(1); opacity: 1; }
 }
 
-.history { margin-top: 24px; }
+.history { margin-top: 0; }
 
 .history-heading {
   margin: 0 0 8px;
