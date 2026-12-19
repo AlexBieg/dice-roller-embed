@@ -8,6 +8,12 @@
   <!-- Homebrewery's own V3 5e PHB theme (Blank + 5ePHB), vendored by
        scripts/vendor-homebrewery-theme.mjs. Ahead of style.css so ours wins. -->
   <link rel="stylesheet" href="vendor/homebrewery/theme.css">
+  <!-- The 2024 Monster Manual look (5.5e) for sheet pages, layered over the
+       5ePHB theme: MM parchment textures, dark-red headers, double-border
+       stat blocks. Scoped to .sheet-display inside the file. From
+       Kaiburr-kath-hound's HomebreweryStyles. Loaded after the 5ePHB theme
+       and before style.css. -->
+  <link rel="stylesheet" href="vendor/mm2024/theme.css">
   <link rel="stylesheet" href="style.css">
   <!-- Homebrewery's actual renderer (marked-hbfm bundled to an IIFE that sets
        globalThis.hbfm). A classic script, so it runs before the app module. -->

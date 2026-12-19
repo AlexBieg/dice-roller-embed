@@ -329,22 +329,23 @@ body {
   gap: 16px;
 }
 
-/* We want the stat block, not the printed page. The theme's selectors are all
-   written as `.page …`, so each chunk keeps a .page wrapper, but the wrapper
-   is stripped to a transparent box that fills the container. The block's own
-   frame (parchment, border, shadow) comes from the theme. */
+/* We want the whole page look now: the 5ePHB theme below and the MM2024
+   layer (vendor/mm2024/theme.css) style `.page …` selectors, so each chunk
+   keeps a .page wrapper that fills the container. */
 .sheet-display .page {
   flex: none;
   width: 100%;
   height: auto;
   /* .monster.frame is calc(100% + 0.32cm) wide with -0.16cm side margins, so
      it overhangs its parent by 0.16cm per side; pad the wrapper to match so
-     the frame ends flush with the container instead of poking out. */
+     the frame ends flush with the container instead of poking out. The
+     MM2024 theme sets its own page padding; this edge pad stacks with it. */
   padding: 0 0.16cm;
   contain: none;
   content-visibility: visible;
   overflow: visible;
-  background: none;
+  /* Backgrounds come from the MM2024 theme (parchment textures) and before
+     it the 5ePHB one; do not strip them here. */
   /* The theme's z-index: 15 would lift this above the dice canvas (z-index
      2), so dice would tumble underneath the sheet. */
   z-index: auto;
@@ -366,7 +367,9 @@ body {
   column-count: 1;
 }
 
-/* No page footer flourish. */
+/* No page footer flourish; the MM2024 theme draws its own footer art on
+   .page::after, but our pages are auto-height blocks, not fixed print
+   pages, so the footer art would sit mid-content - keep it off. */
 .sheet-display .page::after { content: none; }
 
 /* The theme sets no text colour (their site body is black on white) and
@@ -374,14 +377,11 @@ body {
    page's own text dark or our dark UI's near-white inherits into it. */
 .sheet-display .page { color: #000; }
 
-/* Pages that are plain content (no framed block bringing its own parchment,
-   e.g. a brew without a {{monster,frame}}) get the theme's page background
-   back, so they read like a PHB page instead of floating on the dark UI.
-   :has(.frame) detects stat-block pages, which stay transparent. */
-.sheet-display .page:not(:has(.frame)) {
-  background: var(--HB_Color_Background, #EEE5CE);
-  padding: 0.5cm 0.7cm;
-}
+/* Page background and padding now come from the MM2024 theme
+   (vendor/mm2024/theme.css): full parchment textures per page. Its
+   .sheet-display .page rules load after the 5ePHB theme, so nothing to
+   add here - and the old :not(:has(.frame)) parchment fallback is gone
+   with that theme in place. */
 
 /* Bigger stat block text. The theme sizes monster text in absolute cm
    (body 0.318cm ~ 12px), tuned for print; scale every one of those sizes by
@@ -394,70 +394,9 @@ body {
 .sheet-display .page .monster h3 { font-size: calc(0.45cm * var(--stat-scale)); }
 
 /* --- 2024 (5.5e) stat-block look -----------------------------------------
-   The 2024 Monster Manual restyled stat blocks away from the 2014 parchment
-   look: a flat, light background, a plain thin border, condensed sans-serif
-   type, black text (no red), no red-triangle dividers — section labels are
-   all-caps with a rule. These overrides replace the theme's 2014 .monster
-   styling (parchment texture, monsterBorderFancy frame image, ScalySans,
-   red triangles and red stat lines) inside the sheet display. */
-
-.sheet-display .page .monster {
-  font-family: 'Arial Narrow', Arial, Helvetica, sans-serif;
-  line-height: 1.2em;
-}
-
-/* Flat frame: no parchment texture, no fancy border image. */
-.sheet-display .page .monster.frame {
-  background-color: #f2ede0;
-  background-image: none;
-  border: 1px solid #232323;
-  border-image: none;
-  border-image-outset: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-
-/* Name: bold condensed sans, black, with a rule under it (the subtext
-   paragraph after it is the italic size/type line). */
-.sheet-display .page .monster h2 {
-  color: #1a1a1a;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  border-bottom: 2px solid #1a1a1a;
-  padding-bottom: 0.06cm;
-}
-.sheet-display .page .monster h2 + p {
-  font-style: italic;
-  color: #1a1a1a;
-}
-
-/* Section labels (Actions, Bonus Actions, ...): all-caps, letterspaced,
-   bold, with a thin rule above rather than the 2014 underline. */
-.sheet-display .page .monster h3 {
-  font-family: 'Arial Narrow', Arial, Helvetica, sans-serif;
-  font-variant: all-small-caps;
-  letter-spacing: 0.06em;
-  font-weight: 700;
-  color: #1a1a1a;
-  border-bottom: none;
-  border-top: 1px solid #1a1a1a;
-  padding-top: 0.12cm;
-}
-
-/* Dividers: plain thin rules, not red triangles. */
-.sheet-display .page .monster hr {
-  height: 1px;
-  margin: 0.12cm 0cm;
-  background-image: none;
-  background-color: #1a1a1a;
-}
-
-/* Stat lines and the ability table: black, not 2014 red. */
-.sheet-display .page .monster hr ~ :is(dl, p) { color: #1a1a1a; }
-.sheet-display .page .monster hr + table:first-of-type { color: #1a1a1a; }
-.sheet-display .page .monster strong {
-  font-weight: 700;
-  letter-spacing: normal;
-}
+   Now provided by vendor/mm2024/theme.css (Kaiburr's MM2024 style, linked
+   after the 5ePHB theme): parchment page textures, dark-red headers and
+   double-border stat blocks render via its .sheet-display .page rules. */
 
 
 /* Dice chips inside the rendered sheet: look rollable. Inline-block with
