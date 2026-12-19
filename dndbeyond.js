@@ -91,6 +91,7 @@ export function convertDndBeyond(text) {
   }
 
   const scores = {};
+  const saves = {}; // ability -> save bonus, from "Saving Throws"; MOD default
   const core = [];
   const other = [];
   const items = []; // { kind: 'header'|'entry'|'text', ... } in order
@@ -124,6 +125,12 @@ export function convertDndBeyond(text) {
         const label = cr ? 'Challenge' : canonical([...CORE_PROPS, ...OTHER_PROPS], prop[1]);
         let value = (cr ? cr[1] : prop[2]).trim();
         if (label === 'Speed' || label === 'Senses') value = lowerItems(value);
+        if (label === 'Saving Throws') {
+          // "Saving Throws DEX +10, INT +9" -> save overrides for the table.
+          for (const m of value.matchAll(/\b(STR|DEX|CON|INT|WIS|CHA)\s+([+-]\d+)/gi)) {
+            saves[m[1].toUpperCase()] = m[2];
+          }
+        }
         const out = `**${label}** :: ${value}`;
         (CORE_PROPS.includes(label) ? core : other).push(out);
         continue;
@@ -139,11 +146,30 @@ export function convertDndBeyond(text) {
     }
   }
 
+  // The 2024 stat-block ability table: three abilities per row, each with its
+  // score, ability MOD and SAVE. The MM2024 theme styles exactly this shape
+  // (its nth-of-type rules key on the 12-column rows). MOD is derived from
+  // the score; SAVE defaults to the MOD and is overridden by the monster's
+  // listed "Saving Throws" (only proficient saves appear there).
+  const modOf = (score) => {
+    const n = parseInt(score, 10);
+    return (n >= 10 ? '+' : '') + Math.floor((n - 10) / 2);
+  };
+  const saveOf = (ability) => saves[ability] ?? modOf(scores[ability]);
+
+  const [S1, S2, S3] = ['STR', 'DEX', 'CON'];
+  const [S4, S5, S6] = ['INT', 'WIS', 'CHA'];
+  const short = (a) => a[0] + a[1] + a[2];
   const table = ABILITIES.every((a) => scores[a])
     ? [
-        `|${ABILITIES.join('|')}|`,
-        `|${ABILITIES.map(() => ':---:').join('|')}|`,
-        `|${ABILITIES.map((a) => scores[a]).join('|')}|`,
+        '| | |MOD|SAVE| | |MOD|SAVE| | |MOD|SAVE|',
+        '|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|',
+        `|${short(S1)}|${scores[S1]}|${modOf(scores[S1])}|${saveOf(S1)}` +
+          `|${short(S2)}|${scores[S2]}|${modOf(scores[S2])}|${saveOf(S2)}` +
+          `|${short(S3)}|${scores[S3]}|${modOf(scores[S3])}|${saveOf(S3)}|`,
+        `|${short(S4)}|${scores[S4]}|${modOf(scores[S4])}|${saveOf(S4)}` +
+          `|${short(S5)}|${scores[S5]}|${modOf(scores[S5])}|${saveOf(S5)}` +
+          `|${short(S6)}|${scores[S6]}|${modOf(scores[S6])}|${saveOf(S6)}|`,
       ]
     : [];
 
