@@ -147,15 +147,17 @@ export function convertDndBeyond(text) {
   }
 
   // The 2024 stat-block ability table: three abilities per row, each with its
-  // score, ability MOD and SAVE. The MM2024 theme styles exactly this shape
-  // (its nth-of-type rules key on the 12-column rows). MOD is derived from
-  // the score; SAVE defaults to the MOD and is overridden by the monster's
-  // listed "Saving Throws" (only proficient saves appear there).
+  // bare score, ability MOD and SAVE. The MM2024 theme styles exactly this
+  // shape (its nth-of-type rules key on the 12-column rows). MOD is derived
+  // from the score — the old "14 (+2)" paren modifier is redundant now that
+  // MOD has its own column. SAVE defaults to the MOD and is overridden by
+  // the monster's listed "Saving Throws" (only proficient saves appear there).
   const modOf = (score) => {
     const n = parseInt(score, 10);
     return (n >= 10 ? '+' : '') + Math.floor((n - 10) / 2);
   };
   const saveOf = (ability) => saves[ability] ?? modOf(scores[ability]);
+  const bare = (score) => parseInt(score, 10);
 
   const [S1, S2, S3] = ['STR', 'DEX', 'CON'];
   const [S4, S5, S6] = ['INT', 'WIS', 'CHA'];
@@ -164,12 +166,12 @@ export function convertDndBeyond(text) {
     ? [
         '| | |MOD|SAVE| | |MOD|SAVE| | |MOD|SAVE|',
         '|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|',
-        `|${short(S1)}|${scores[S1]}|${modOf(scores[S1])}|${saveOf(S1)}` +
-          `|${short(S2)}|${scores[S2]}|${modOf(scores[S2])}|${saveOf(S2)}` +
-          `|${short(S3)}|${scores[S3]}|${modOf(scores[S3])}|${saveOf(S3)}|`,
-        `|${short(S4)}|${scores[S4]}|${modOf(scores[S4])}|${saveOf(S4)}` +
-          `|${short(S5)}|${scores[S5]}|${modOf(scores[S5])}|${saveOf(S5)}` +
-          `|${short(S6)}|${scores[S6]}|${modOf(scores[S6])}|${saveOf(S6)}|`,
+        `|${short(S1)}|${bare(scores[S1])}|${modOf(scores[S1])}|${saveOf(S1)}` +
+          `|${short(S2)}|${bare(scores[S2])}|${modOf(scores[S2])}|${saveOf(S2)}` +
+          `|${short(S3)}|${bare(scores[S3])}|${modOf(scores[S3])}|${saveOf(S3)}|`,
+        `|${short(S4)}|${bare(scores[S4])}|${modOf(scores[S4])}|${saveOf(S4)}` +
+          `|${short(S5)}|${bare(scores[S5])}|${modOf(scores[S5])}|${saveOf(S5)}` +
+          `|${short(S6)}|${bare(scores[S6])}|${modOf(scores[S6])}|${saveOf(S6)}|`,
       ]
     : [];
 

@@ -60,8 +60,8 @@ test('goblin converts to a monster block', () => {
     '___',
     '| | |MOD|SAVE| | |MOD|SAVE| | |MOD|SAVE|',
     '|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|',
-    '|STR|16 (+3)|+3|+3|DEX|14 (+2)|+2|+2|CON|14 (+2)|+2|+4|',
-    '|INT|10 (+0)|+0|+0|WIS|10 (+0)|+0|+0|CHA|8 (-1)|-1|-1|',
+    '|STR|16|+3|+3|DEX|14|+2|+2|CON|14|+2|+4|',
+    '|INT|10|+0|+0|WIS|10|+0|+0|CHA|8|-1|-1|',
     '___',
     '**Saving Throws** :: CON +4',
     '**Skills** :: Athletics +5',
@@ -105,8 +105,8 @@ test('ability scores on one line each and the unicode minus work', () => {
     'Rat', 'Tiny Beast, Unaligned', 'Armor Class 10', 'Hit Points 1 (1d4 - 1)',
     'STR 2 (−4)', 'DEX 11 (+0)', 'CON 9 (−1)', 'INT 2 (−4)', 'WIS 10 (+0)', 'CHA 4 (−3)',
   ].join('\n'));
-  assert.ok(md.includes('|STR|2 (-4)|-4|-4|DEX|11 (+0)|+0|+0|CON|9 (-1)|-1|-1|'), md);
-  assert.ok(md.includes('|INT|2 (-4)|-4|-4|WIS|10 (+0)|+0|+0|CHA|4 (-3)|-3|-3|'), md);
+  assert.ok(md.includes('|STR|2|-4|-4|DEX|11|+0|+0|CON|9|-1|-1|'), md);
+  assert.ok(md.includes('|INT|2|-4|-4|WIS|10|+0|+0|CHA|4|-3|-3|'), md);
 });
 
 test('missing ability scores skip the table instead of emitting a broken one', () => {
