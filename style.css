@@ -75,12 +75,6 @@ body {
   max-width: 720px;
 }
 
-.app-title {
-  margin: 0 0 20px;
-  font-size: 1.4rem;
-  letter-spacing: 0.02em;
-}
-
 .roll-form { margin: 0; }
 
 .input-row {
@@ -253,9 +247,11 @@ body {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-top: 14px;
   max-width: 560px;
 }
+
+/* The toggle sits below the rendered sheet, so give it room to breathe. */
+.sheet-tools-below { margin-top: 18px; }
 
 .sheet-toggle {
   padding: 6px 12px;
@@ -269,8 +265,6 @@ body {
 }
 
 .sheet-toggle:hover { border-color: var(--accent); }
-
-.sheet-tools-hint { font-size: 0.8rem; color: var(--muted); }
 
 .sheet-panel { margin-top: 12px; }
 
