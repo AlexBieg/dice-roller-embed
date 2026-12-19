@@ -62,7 +62,6 @@ test('goblin converts to a monster block', () => {
     '|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|:--|:-:|:---:|:----:|',
     '|STR|16|+3|+3|DEX|14|+2|+2|CON|14|+2|+4|',
     '|INT|10|+0|+0|WIS|10|+0|+0|CHA|8|-1|-1|',
-    '\\column',
     '___',
     '**Saving Throws** :: CON +4',
     '**Skills** :: Athletics +5',
