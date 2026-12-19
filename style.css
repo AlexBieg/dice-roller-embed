@@ -18,14 +18,12 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  /* Two columns on wide screens: the roll/sheet flow (.app) on the left,
-     the results sidebar (recent equation + history) on the right. The
-     sidebar stacks below on narrow viewports (Notion embeds). */
+  /* Two columns filling the viewport: the sheet flow (.app) grows to fill
+     the left, the results sidebar pins right. Nothing centered - no dead
+     margin. The sidebar stacks below on narrow viewports (Notion embeds). */
   display: flex;
   align-items: flex-start;
-  justify-content: center;
   gap: 16px;
-  /* Content spans the full page width with small padding. */
   padding: 12px;
   /* renderSaved() sets padding-top dynamically to fit the quick-rolls panel. */
   transition: padding-top 0.2s ease;
@@ -43,11 +41,12 @@ body {
 }
 
 @media (max-width: 900px) {
-  body { flex-direction: column; align-items: center; }
+  body { flex-direction: column; align-items: stretch; }
+  .app { max-width: none; }
   .sidebar {
     position: static;
     width: 100%;
-    max-width: var(--app-width, 720px);
+    max-width: none;
   }
 }
 
@@ -71,8 +70,8 @@ body {
    z-index auto, app content paints below the dice (z-index 2). */
 .app {
   position: relative;
-  width: 100%;
-  max-width: 720px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .roll-form { margin: 0; }
