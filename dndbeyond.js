@@ -189,8 +189,18 @@ export function convertDndBeyond(text) {
 
   const out = ['{{monster,frame', `## ${name}`];
   if (typeLine) out.push(`*${typeLine}*`);
-  for (const group of [core, table, other, body]) {
+  // The stat block proper — name through the ability table — fills the left
+  // column; everything else (stat lines like Skills/Senses/CR, then the
+  // trait/action sections) moves to a column to the right via \column,
+  // the 2024 spread layout: stat block left, the rest beside it.
+  for (const group of [core, table]) {
     if (group.length) out.push('___', ...group);
+  }
+  if (other.length || body.length) {
+    out.push('\\column');
+    for (const group of [other, body]) {
+      if (group.length) out.push('___', ...group);
+    }
   }
   out.push('}}');
   // The renderer styles every stat block in the 2024 (5.5e) look; note it
