@@ -29,24 +29,6 @@
   <main class="app">
     <h1 class="app-title">🎲 Dice Roller</h1>
 
-    <form id="roll-form" class="roll-form" autocomplete="off">
-      <div class="input-row">
-        <input
-          id="notation"
-          class="notation-input"
-          type="text"
-          name="notation"
-          placeholder="e.g. 1d4+2 — empty rolls a d20"
-          aria-label="Dice notation"
-          spellcheck="false"
-          autofocus
-        >
-        <button type="button" id="save-button" class="save-button">Save</button>
-        <button type="submit" class="roll-button">Roll</button>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
-    </form>
-
     <div class="sheet-tools">
       <button type="button" id="sheet-toggle" class="sheet-toggle">📜 Sheet</button>
       <span class="sheet-tools-hint">paste a Homebrewery stat block, roll its dice right in the page</span>
@@ -80,11 +62,29 @@ Hit: 19 (2d10 + 8) piercing damage, plus 7 (2d6) fire damage."
     <section id="sheet-display" class="sheet-display" hidden></section>
   </main>
 
-  <!-- Sidebar with everything that is not the roll/sheet flow: the last
-       equation (moved here from the floating panel) and the roll history.
-       Sits beside .app as a column on wide screens, stacks below on small
-       ones (the Notion embed). -->
+  <!-- Sidebar with everything that is not the sheet flow: the roll input
+       and buttons, the last equation, and the roll history. Sits beside
+       .app as a column on wide screens, stacks below on small ones (the
+       Notion embed). -->
   <aside class="sidebar">
+    <form id="roll-form" class="roll-form" autocomplete="off">
+      <div class="input-row">
+        <input
+          id="notation"
+          class="notation-input"
+          type="text"
+          name="notation"
+          placeholder="e.g. 1d4+2 — empty rolls a d20"
+          aria-label="Dice notation"
+          spellcheck="false"
+          autofocus
+        >
+        <button type="button" id="save-button" class="save-button">Save</button>
+        <button type="submit" class="roll-button">Roll</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
     <section id="result" class="result" hidden aria-live="polite">
       <span id="equation" class="equation"></span>
     </section>

@@ -547,23 +547,13 @@ body.shift-hover .page .sheet-die:hover .sheet-die-crit {
 
 /* The latest roll lives in the sidebar now: a card showing the equation.
    Above the dice canvas (z-index 2) so tumbling dice never hide it; below
-   the crit flash (z-index 4). Clickable so it can be dismissed; auto-hides
-   a few seconds after a roll (app.js arms a timer in renderEquation). */
+   the crit flash (z-index 4). It stays until the next roll replaces it. */
 .result {
   position: relative;
   z-index: 3;
-  cursor: pointer;
-  user-select: none;
 }
 
 .result[hidden] { display: none; }
-
-/* Auto-hide / dismiss: fade out, then collapse away. */
-.result.hiding {
-  opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
-}
 
 .equation { box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
 

@@ -714,40 +714,11 @@ function computeTotal(expr, rolls) {
   return total;
 }
 
-// The floating result panel: click to dismiss, auto-hide after a few seconds.
-// The timer id is on the element so every renderEquation re-arms it cleanly.
-const RESULT_AUTOHIDE_MS = 4000;
-resultEl.addEventListener('click', () => hideResult());
-resultEl.title = 'Dismiss';
-
-/**
- * Hide the result panel immediately (click or new roll prep). Cancels any
- * pending auto-hide timer so it cannot fire on a fresh equation.
- */
+// The result card lives in the sidebar now, where it covers nothing, so it
+// stays visible until the next roll replaces it: no auto-hide timer, no
+// click-to-dismiss. showError() still clears it to make room for the error.
 function hideResult() {
-  clearTimeout(resultEl._autohide);
-  resultEl._autohide = 0;
-  resultEl.classList.remove('hiding');
   resultEl.hidden = true;
-}
-
-/**
- * Show a fresh equation and arm the auto-hide: fade out a few seconds after
- * the roll settles, so the panel never lingers over the sheet.
- */
-function armResultAutohide() {
-  clearTimeout(resultEl._autohide);
-  resultEl.classList.remove('hiding');
-  resultEl._autohide = setTimeout(() => {
-    // Fade first, then hide once the transition ends so it eases away.
-    resultEl.classList.add('hiding');
-    resultEl.addEventListener('transitionend', function onEnd(e) {
-      if (e.propertyName !== 'opacity') return;
-      resultEl.removeEventListener('transitionend', onEnd);
-      // A new roll may have re-armed while fading; only hide if still fading.
-      if (resultEl.classList.contains('hiding')) hideResult();
-    });
-  }, RESULT_AUTOHIDE_MS);
 }
 
 /**
@@ -761,7 +732,6 @@ function armResultAutohide() {
  */
 function renderEquation(expr, rolls, total, outcome = null) {
   resultEl.hidden = false;
-  armResultAutohide();
   equationEl.textContent = '';
 
   const append = (node) => equationEl.appendChild(node);
