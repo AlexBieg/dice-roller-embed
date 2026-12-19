@@ -11709,9 +11709,12 @@ body {
 .page .wide + * {
   margin-top: 0;
 }
-.page .blank {
-  height: 1.4em;
-  margin-top: 0;
+/* Lone ':' spacers render as .blank divs (Homebrewery's renderer). The
+   5ePHB theme gives them 1.4em of height, which reads as a lot of dead air
+   between a stat block's traits; the MM 2024 look keeps traits tight, so
+   collapse the spacer to a thin gap — just enough to separate paragraphs. */
+.sheet-display .page .blank {
+  height: 0.4em;
 }
 .page .blank + * {
   margin-top: 0;
