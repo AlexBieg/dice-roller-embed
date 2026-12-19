@@ -393,6 +393,73 @@ body {
 .sheet-display .page .monster h2 + p { font-size: calc(0.304cm * var(--stat-scale)); }
 .sheet-display .page .monster h3 { font-size: calc(0.45cm * var(--stat-scale)); }
 
+/* --- 2024 (5.5e) stat-block look -----------------------------------------
+   The 2024 Monster Manual restyled stat blocks away from the 2014 parchment
+   look: a flat, light background, a plain thin border, condensed sans-serif
+   type, black text (no red), no red-triangle dividers — section labels are
+   all-caps with a rule. These overrides replace the theme's 2014 .monster
+   styling (parchment texture, monsterBorderFancy frame image, ScalySans,
+   red triangles and red stat lines) inside the sheet display. */
+
+.sheet-display .page .monster {
+  font-family: 'Arial Narrow', Arial, Helvetica, sans-serif;
+  line-height: 1.2em;
+}
+
+/* Flat frame: no parchment texture, no fancy border image. */
+.sheet-display .page .monster.frame {
+  background-color: #f2ede0;
+  background-image: none;
+  border: 1px solid #232323;
+  border-image: none;
+  border-image-outset: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Name: bold condensed sans, black, with a rule under it (the subtext
+   paragraph after it is the italic size/type line). */
+.sheet-display .page .monster h2 {
+  color: #1a1a1a;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-bottom: 2px solid #1a1a1a;
+  padding-bottom: 0.06cm;
+}
+.sheet-display .page .monster h2 + p {
+  font-style: italic;
+  color: #1a1a1a;
+}
+
+/* Section labels (Actions, Bonus Actions, ...): all-caps, letterspaced,
+   bold, with a thin rule above rather than the 2014 underline. */
+.sheet-display .page .monster h3 {
+  font-family: 'Arial Narrow', Arial, Helvetica, sans-serif;
+  font-variant: all-small-caps;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: #1a1a1a;
+  border-bottom: none;
+  border-top: 1px solid #1a1a1a;
+  padding-top: 0.12cm;
+}
+
+/* Dividers: plain thin rules, not red triangles. */
+.sheet-display .page .monster hr {
+  height: 1px;
+  margin: 0.12cm 0cm;
+  background-image: none;
+  background-color: #1a1a1a;
+}
+
+/* Stat lines and the ability table: black, not 2014 red. */
+.sheet-display .page .monster hr ~ :is(dl, p) { color: #1a1a1a; }
+.sheet-display .page .monster hr + table:first-of-type { color: #1a1a1a; }
+.sheet-display .page .monster strong {
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+
 /* Dice chips inside the rendered sheet: look rollable. Inline-block with
    baseline alignment so surrounding text (parens, punctuation) never wraps
    to a new line around them. The chip is a positioned wrapper span; the

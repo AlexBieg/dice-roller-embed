@@ -49,6 +49,7 @@ Tricksy Warrior. When a creature within 5 feet of the spinecleaver misses them w
 test('goblin converts to a monster block', () => {
   const md = convertDndBeyond(GOBLIN);
   assert.equal(md, [
+    '<!-- stat block: 2024 (5.5e) style -->',
     '{{monster,frame',
     '## Goblin Spinecleaver',
     '*Small humanoid (brute, goblin), any alignment*',

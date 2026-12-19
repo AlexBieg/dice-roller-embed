@@ -165,5 +165,8 @@ export function convertDndBeyond(text) {
     if (group.length) out.push('___', ...group);
   }
   out.push('}}');
-  return out.join('\n');
+  // The renderer styles every stat block in the 2024 (5.5e) look; note it
+  // in the markdown so anyone pasting this into Homebrewery proper knows
+  // the intended presentation. Homebrewery comment syntax survives render.
+  return `<!-- stat block: 2024 (5.5e) style -->\n` + out.join('\n');
 }
